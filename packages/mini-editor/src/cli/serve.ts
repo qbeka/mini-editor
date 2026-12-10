@@ -29,8 +29,10 @@ export function injectRuntime(html: string): string {
       return m
     }
   })
-  if (found) return out
-  const tag = `<script type="importmap">${JSON.stringify({ imports: { '@qbeka/mini-editor': DEV } })}</script>`
+  // The editor comes up on every page, so Pick works before the first tune() call.
+  const boot = `<script type="module">import { start } from '@qbeka/mini-editor'; start()</script>`
+  if (found) return out.replace(/(<script\s+type=["']importmap["']\s*>[\s\S]*?<\/script>)/i, `$1\n${boot}`)
+  const tag = `<script type="importmap">${JSON.stringify({ imports: { '@qbeka/mini-editor': DEV } })}</script>\n${boot}`
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => `${m}\n${tag}`)
   return tag + '\n' + html
 }

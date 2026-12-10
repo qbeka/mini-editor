@@ -335,6 +335,13 @@ export class Store {
     this.bump()
   }
 
+  /** Boot the UI now instead of on the first tune() call, so a page without tunables can pick elements. */
+  wake() {
+    const f = this.onFirst
+    this.onFirst = null
+    f?.()
+  }
+
   /** Set an adapter flag and re-render the panel, which may already show a fallback for it. */
   setCap(name: string, value: any) {
     if (this.caps[name] === value) return

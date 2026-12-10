@@ -27,5 +27,10 @@ export function tune<T>(id: string, value: T, opts?: TuneOptions, loc?: string):
   return getStore().read(id, value, opts, loc).value
 }
 
+/** Bring up the editor before any tune() call. The dev server plugins call it on every page. */
+export function start() {
+  getStore().wake()
+}
+
 /** Listen to changes of one value (imperative code, canvases, shaders). */
 tune.on = (id: string, fn: (v: any) => void) => getStore().on(id, fn)

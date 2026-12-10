@@ -3,7 +3,7 @@ import { setBoot } from './runtime'
 import type { Store } from './store'
 import { forgetEndpoint, resolveEndpoint, tokenFor } from './endpoint'
 export * from './values'
-export { tune, getStore } from './runtime'
+export { tune, getStore, start } from './runtime'
 
 setBoot((store) => connectRemote(store))
 

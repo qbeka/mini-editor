@@ -58,6 +58,11 @@ export function miniEditor(o: MiniEditorViteOptions = {}): Plugin {
       }
       server.middlewares.use(createHandler({ root, origins: 'same', remote, onWrite: (file, code) => ownWrites.set(path.normalize(file), code) }))
     },
+    transformIndexHtml: {
+      order: 'pre',
+      // Every page gets the editor in dev, so Pick works before the first tune() call. Builds never see this.
+      handler: () => (serve ? [{ tag: 'script', attrs: { type: 'module' }, children: BOOT, injectTo: 'head' as const }] : undefined),
+    },
     async handleHotUpdate(ctx) {
       // The overlay already shows a saved value, so skip the reload that our own write would cause.
       const mine = ownWrites.get(path.normalize(ctx.file))
@@ -79,6 +84,7 @@ export function miniEditor(o: MiniEditorViteOptions = {}): Plugin {
 }
 
 const PKG = '@qbeka/mini-editor'
+const BOOT = `import { start } from '${PKG}'; start()`
 const LINE2 = ['three/examples/jsm/lines/Line2.js', 'three/examples/jsm/lines/LineMaterial.js', 'three/examples/jsm/lines/LineGeometry.js']
 
 /**
