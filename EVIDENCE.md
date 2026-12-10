@@ -6,7 +6,7 @@ Every number here comes from a test in this repo, measured on 9 Dec 2026 (round 
 
 ```sh
 pnpm build                       # builds packages/mini-editor
-pnpm --filter @qbeka/mini-editor test   # vitest: 192 tests in 12 files
+pnpm --filter @qbeka/mini-editor test   # vitest: 228 tests in 15 files
 pnpm e2e                                # playwright: 65 tests (vite, plain, r3f, next, expo, port, fresh vite, init --demo, security, tunnel, demo HMR, film, fps)
 node scripts/record-loop.mjs            # records docs/loop.mp4 and docs/loop.gif from the running demo
 pnpm check:name                         # the npm name is free or points at this repo
@@ -96,13 +96,26 @@ Markers checked: `__MINI_EDITOR__`, `attachShadow`, `__useTune`, `/__mini-editor
 
 | Claim | Test | Result |
 | --- | --- | --- |
-| `init` wires Vite, Next and Metro configs, writes an AGENTS.md section (62 lines max); `clean` restores every config byte for byte and inlines every `tune()` | packages/mini-editor/test/cli.test.ts | 6 tests pass |
+| `init` wires Vite, Next and Metro configs, writes an AGENTS.md section (62 lines max); `clean` restores every config byte for byte and inlines every `tune()` | packages/mini-editor/test/cli.test.ts | pass |
 | `clean` keeps a user's own AGENTS.md content and removes only its section | cli.test.ts | pass |
 | `clean` on plain HTML removes the stub and import map | cli.test.ts | pass |
 | Metro resolver maps `@qbeka/mini-editor` to the native runtime only in dev, keeps a user's resolveRequest | packages/mini-editor/test/metro.test.ts | pass |
 | Fresh Vite app from the packed tarball, cold cache: one load, no optimize reload, no Invalid hook call, 0 console errors | tests/fresh-vite.spec.ts, test/vite-prebundle.test.ts | pass |
 | `init --demo` adds a working badge in Vite, Next and plain HTML; `clean` removes it byte for byte | tests/demo.spec.ts, tests/fresh-vite.spec.ts, cli.test.ts | pass |
 | `clean` turns a bezier used in a template string, concatenation or CSS style key into valid `cubic-bezier(...)` | cli.test.ts, tests/fresh-vite.spec.ts (computed style after preview) | pass |
+
+## Pick and the install path
+
+Checked by hand on 10 Dec 2026 in apps scaffolded that day, installed from the README's raw tarball URL.
+
+| Claim | How | Result |
+| --- | --- | --- |
+| Pick saves into the rule that sets the value in a fresh create-vite react-ts app, not the `&:hover` rule nested in App.css | Alt+P on the h1, drag line-height and letter-spacing, Cmd+S | index.css `h1` rewritten, 0 console errors |
+| Pick saves in a fresh create-next-app 16.5 (Turbopack, CSS modules served from /_next/) into the top-level `.intro h1`, not its copy inside `@media` | same, font-size | page.module.css rewritten, HMR applies it, 0 console errors |
+| `init` then `clean` on create-next-app's own next.config.ts (double quotes, semicolons) | cmp | byte for byte; instrumentation-client.ts created, then removed |
+| Production builds of both apps carry no editor code | grep dist and .next/static for `__MINI_EDITOR`, `data-me-src`, `mini-editor` | 0 matches |
+| The script tag on a static page with no dev server starts in pick mode, and Copy puts the prompt on the clipboard | Playwright with clipboard permission | prompt names the element, prop and old and new value, 0 console errors |
+| Saved CSS rules, CSS modules from Vite, Turbopack and webpack, `@media` copies, units, JSX style props and copy text | packages/mini-editor/test/style.test.ts, pick.test.ts | pass |
 
 ## Demo
 

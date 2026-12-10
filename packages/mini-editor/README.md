@@ -4,7 +4,7 @@
 
 ## Give it to your agent
 
-Paste this into Claude Code, Codex or Cursor inside your project
+Paste this into your coding agent inside your project
 
 ```text
 Add mini-editor to this project so I can tune values in the browser. Install it as a dev dependency from https://raw.githubusercontent.com/qbeka/mini-editor/main/cdn/mini-editor.tgz with this project's package manager, run `npx mini-editor init`, then read the mini-editor section it added to AGENTS.md and follow it from now on. Start the dev server and give me the URL.
