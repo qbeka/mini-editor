@@ -148,8 +148,8 @@ export const css = /* css */ `
 .row:not([data-open="true"]) > .rowhead.bar:hover { background: var(--sub); }
 .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--fill); pointer-events: none; }
 .bar:hover .fill, .bar[data-drag="true"] .fill { background: var(--fill-hi); }
-.bar .ticks { position: absolute; inset: 0 9px; pointer-events: none; display: flex; justify-content: space-between; align-items: center; }
-.bar .ticks i { width: 1px; height: 6px; background: var(--line-hi); }
+.bar .ticks { position: absolute; inset: 0; pointer-events: none; }
+.bar .ticks i { position: absolute; top: calc(50% - 3px); width: 1px; height: 6px; margin-left: -0.5px; background: var(--line-hi); }
 .bar span { position: relative; }
 /* the label and the value hug their text: a click on either is not a click on the track */
 .bar .k { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }

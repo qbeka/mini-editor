@@ -125,7 +125,9 @@ export function Bar(p: BarProps) {
   const shown = p.value.toFixed(d)
   // the panel re-renders once a frame: quick key repeats read the value they last wrote, not the last render
   const live = useRef(p.value)
-  live.current = p.value
+  // follow the prop only when it changes: a re-render from elsewhere can still carry the value from before
+  const prop = useRef(p.value)
+  if (prop.current !== p.value) live.current = prop.current = p.value
 
   const bound = (v: number) => {
     if (p.min !== undefined) v = Math.max(p.min, v)
@@ -254,7 +256,14 @@ export function Bar(p: BarProps) {
       {...handlers}
     >
       {!p.free && <div class="fill" style={{ width: `${frac * 100}%`, transition: drag ? 'none' : 'width var(--spring-ms) var(--spring)' }} />}
-      {nTicks > 0 && <div class="ticks">{Array.from({ length: nTicks }, (_, i) => <i key={i} />)}</div>}
+      {/* each tick sits where the fill ends at that value; the two at the ends would sit on the edges */}
+      {nTicks > 2 && (
+        <div class="ticks">
+          {Array.from({ length: nTicks - 2 }, (_, i) => (
+            <i key={i} style={{ left: `${((i + 1) / (nTicks - 1)) * 100}%` }} />
+          ))}
+        </div>
+      )}
       {p.children}
       <span class="k" title={p.labelTitle}>
         {p.label}
