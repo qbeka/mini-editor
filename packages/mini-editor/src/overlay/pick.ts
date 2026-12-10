@@ -226,8 +226,8 @@ export function specificity(sel: string): number {
 }
 
 /** Which source file a stylesheet came from, if the dev server says: Vite's style tags, or a same-origin link. */
-function sheetFile(sheet: CSSStyleSheet): string | null {
-  const node = sheet.ownerNode as Element | null
+function sheetFile(sheet: CSSStyleSheet | null): string | null {
+  const node = sheet?.ownerNode as Element | null
   if (!node) return null
   const vite = node.getAttribute('data-vite-dev-id')
   if (vite) return vite
@@ -249,14 +249,18 @@ const pageFile = () => (location.pathname.endsWith('/') ? location.pathname + 'i
 export function winningRule(el: Element, longhands: string[]): { sheet: CSSStyleSheet; selector: string; declared: string } | null {
   let best: { sheet: CSSStyleSheet; selector: string; declared: string; score: number } | null = null
   let order = 0
-  const visit = (rules: CSSRuleList, sheet: CSSStyleSheet) => {
+  // parent: the selector a nested rule's & stands for. Nested rules count for the cascade but are not Save targets.
+  const visit = (rules: CSSRuleList, sheet: CSSStyleSheet, parent = '') => {
     for (const r of rules) {
       order++
       if (r instanceof CSSMediaRule && !matchMedia(r.media.mediaText).matches) continue
       if (r instanceof CSSStyleRule) {
+        const full = !parent ? r.selectorText : r.selectorText.split(',').map((p) => (p.includes('&') ? p.replaceAll('&', `:is(${parent})`) : `:is(${parent}) ${p}`)).join(',')
         const sets = longhands.length ? longhands.filter((l) => r.style.getPropertyValue(l)) : sheetFile(sheet) ? ['*'] : []
         if (sets.length) {
-          const parts = r.selectorText.split(',').filter((p) => {
+          // the cursor is on the element while picking: its :hover rules match, but they are not its look
+          const parts = full.split(',').filter((p) => {
+            if (/:(hover|active|focus)/.test(p)) return false
             try {
               return el.matches(p)
             } catch {
@@ -266,11 +270,11 @@ export function winningRule(el: Element, longhands: string[]): { sheet: CSSStyle
           if (parts.length) {
             const imp = sets.some((l) => r.style.getPropertyPriority(l) === 'important') ? 1e9 : 0
             const score = imp + Math.max(...parts.map(specificity)) * 1e4 + order
-            if (!best || score >= best.score) best = { sheet, selector: r.selectorText, declared: longhands.length ? r.style.getPropertyValue(sets[0]) : '', score }
+            if ((!best || score >= best.score) && (longhands.length || !parent)) best = { sheet: parent ? (null as any) : sheet, selector: r.selectorText, declared: longhands.length ? r.style.getPropertyValue(sets[0]) : '', score }
           }
         }
       }
-      if ('cssRules' in r && (r as CSSGroupingRule).cssRules) visit((r as CSSGroupingRule).cssRules, sheet)
+      if ('cssRules' in r && (r as CSSGroupingRule).cssRules) visit((r as CSSGroupingRule).cssRules, sheet, r instanceof CSSStyleRule ? (parent ? `:is(${parent}) ${r.selectorText}` : r.selectorText) : parent)
     }
   }
   for (const sheet of document.styleSheets) {
@@ -290,8 +294,8 @@ export function targetOf(el: Element, css: string[], text: boolean): PickTarget 
     const win = winningRule(el, css)
     const file = win && sheetFile(win.sheet)
     if (win && file) return { rule: { file, selector: win.selector }, ...unitOf(el, css, win.declared) }
-    // inherited or default: the element's own rule is a better home than an inline style, when it has one
-    if (!win) {
+    // inherited, default or nested: the element's own rule is a better home than an inline style, when it has one
+    if (!win || !file) {
       const own = winningRule(el, [])
       if (own) return { rule: { file: sheetFile(own.sheet)!, selector: own.selector } }
     }
