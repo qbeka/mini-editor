@@ -6,7 +6,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { ROOT, start, waitFor, type Proc } from './helpers'
 
-const URL = 'http://localhost:5173/'
+// ?tour=0: the page stays closed so the panel spring itself is measured
+const URL = 'http://localhost:5173/?tour=0'
 let server: Proc | undefined
 
 test.use({ viewport: { width: 1440, height: 900 }, launchOptions: { executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: ['--use-angle=metal', '--enable-gpu-rasterization'] } })

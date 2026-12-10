@@ -109,6 +109,20 @@ function CameraRig({ cam, controls }: { cam: Camera; controls: boolean }) {
       ctrl.update()
     } else camera.lookAt(cam.target[0], cam.target[1], cam.target[2])
   }, [key, ctrl])
+  // Lets the home tour move the view without touching the tuned camera.
+  useEffect(() => {
+    if (!controls) return
+    const w = window as any
+    w.__demoView = (position: number[], target: number[]) => {
+      camera.position.set(position[0], position[1], position[2])
+      if (ctrl?.target) {
+        ctrl.target.set(target[0], target[1], target[2])
+        ctrl.update()
+      } else camera.lookAt(target[0], target[1], target[2])
+    }
+    w.__demoView.get = () => (ctrl?.target ? { position: camera.position.toArray(), target: ctrl.target.toArray() } : null)
+    return () => void delete w.__demoView
+  }, [camera, ctrl, controls])
   return controls ? <OrbitControls makeDefault enableDamping dampingFactor={0.12} /> : null
 }
 

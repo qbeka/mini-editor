@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Carousel } from './scene/Carousel'
 import { Card } from './scene/Card'
 import { useCard, useCarousel } from './tuned'
+import { startTour } from './tour'
 
 export function App() {
   const carousel = useCarousel()
@@ -10,6 +11,7 @@ export function App() {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     document.fonts.load('700 100px "Inter Variable"').then(() => setReady(true))
+    startTour()
   }, [])
   return (
     <div className="stage">

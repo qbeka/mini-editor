@@ -28,3 +28,7 @@ body { overflow: hidden; }
 .lanefill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: 0 50%; background: rgba(20,20,20,0.06); }
 .knobtrack { position: absolute; left: 4px; top: 4px; bottom: 4px; right: 18px; }
 .knob { width: 14px; height: 14px; border-radius: 7px; background: var(--ink); }
+
+.tour-cursor { position: fixed; left: 0; top: 0; width: 24px; height: 24px; z-index: 2147483647; pointer-events: none; will-change: transform; transition: opacity 200ms; }
+.tour-cursor svg { display: block; transform-origin: 3px 2px; transition: transform 90ms ease-out; }
+.tour-cursor[data-down="true"] svg { transform: scale(0.86); }
