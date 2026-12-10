@@ -144,6 +144,15 @@ describe('kinds and helpers', () => {
   })
 })
 
+describe('start() files', () => {
+  it('tell the page where the sidecar is even without tune() calls', () => {
+    const src = `import { start } from '@qbeka/mini-editor'\nstart()\n`
+    const out = devTransform(src, '/p/instrumentation-client.ts', { root: '/p', endpoint: 'http://localhost:5199/__mini-editor' })!.code
+    expect(out).toContain('globalThis.__MINI_EDITOR_ENDPOINT__ ??= "http://localhost:5199/__mini-editor"')
+    expect(devTransform(src, '/p/instrumentation-client.ts', { root: '/p' })).toBeNull()
+  })
+})
+
 describe('source tags for Pick', () => {
   const o = { root: '/p', react: true }
   it('tags DOM elements in JSX with file:line:col, and nothing else', () => {

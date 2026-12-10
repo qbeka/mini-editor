@@ -87,6 +87,19 @@ describe('next and metro configs', () => {
     run(dir, 'clean')
     expect(read(dir, 'next.config.mjs')).toBe(cfg)
   })
+  it('next: instrumentation-client brings the editor up, and clean takes it out again', () => {
+    const fresh = project({ 'package.json': JSON.stringify({ dependencies: { next: '16', react: '19' } }), 'tsconfig.json': '{}', 'src/app/page.tsx': 'export default function P() { return null }\n' })
+    run(fresh, 'init')
+    expect(read(fresh, 'src/instrumentation-client.ts')).toContain(`import { start } from '@qbeka/mini-editor'`)
+    run(fresh, 'clean')
+    expect(fs.existsSync(path.join(fresh, 'src/instrumentation-client.ts'))).toBe(false)
+    const own = `import posthog from 'posthog-js'\n\nposthog.init('key')\n`
+    const dir = project({ 'package.json': JSON.stringify({ dependencies: { next: '16', react: '19' } }), 'instrumentation-client.js': own })
+    run(dir, 'init')
+    expect(read(dir, 'instrumentation-client.js')).toBe(`import posthog from 'posthog-js'\nimport { start } from '@qbeka/mini-editor'\n\nposthog.init('key')\n\n// mini-editor: the editor in dev, an empty function in production\nstart()\n`)
+    run(dir, 'clean')
+    expect(read(dir, 'instrumentation-client.js')).toBe(own)
+  })
   it('metro: wrap and unwrap', () => {
     const cfg = `const { getDefaultConfig } = require('expo/metro-config')\n\nmodule.exports = getDefaultConfig(__dirname)\n`
     const dir = project({ 'package.json': JSON.stringify({ dependencies: { expo: '58' } }), 'metro.config.js': cfg })

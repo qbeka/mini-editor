@@ -22,7 +22,7 @@ const EXTS = ['js', 'jsx', 'ts', 'tsx', 'mjs', 'mts']
 const DEV_PHASE = 'phase-development-server'
 // Only files that mention tune( go through the loader; in dev also JSX, which gets source tags for Pick.
 const CONTENT = /\btune\s*\(/
-const DEV_CONTENT = /\btune\s*\(|<[a-z]/
+const DEV_CONTENT = /\btune\s*\(|<[a-z]|@qbeka\/mini-editor/
 // This package itself (dist/ in a workspace resolves outside node_modules).
 const PKG_DIR = path.resolve(__dirname, '..') + path.sep
 

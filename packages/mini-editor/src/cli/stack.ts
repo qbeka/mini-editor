@@ -115,6 +115,40 @@ export function wireMetro(root: string): Change {
   return { file, note: 'wrapped with withMiniEditor()' }
 }
 
+// Next runs instrumentation-client before the app on every page: the editor comes up there, before any tune().
+const BOOT_LINES = `import { start } from '@qbeka/mini-editor'\n\n// mini-editor: the editor in dev, an empty function in production\nstart()\n`
+const BOOT_FILES = ['instrumentation-client.ts', 'instrumentation-client.js', 'src/instrumentation-client.ts', 'src/instrumentation-client.js']
+
+export function wireNextBoot(root: string): Change {
+  let file = findFile(root, BOOT_FILES)
+  if (!file) {
+    const dir = fs.existsSync(path.join(root, 'src/app')) || fs.existsSync(path.join(root, 'src/pages')) ? 'src/' : ''
+    file = path.join(root, `${dir}instrumentation-client.${fs.existsSync(path.join(root, 'tsconfig.json')) ? 'ts' : 'js'}`)
+    fs.writeFileSync(file, BOOT_LINES)
+    return { file, note: 'created, brings up the editor on every page' }
+  }
+  const s = fs.readFileSync(file, 'utf8')
+  if (s.includes('@qbeka/mini-editor')) return { file, note: 'already wired' }
+  fs.writeFileSync(file, addImport(s, `import { start } from '@qbeka/mini-editor'`).replace(/\s*$/, '\n\n// mini-editor: the editor in dev, an empty function in production\nstart()\n'))
+  return { file, note: 'added start()' }
+}
+
+export function unwireNextBoot(root: string): Change | null {
+  const file = findFile(root, BOOT_FILES)
+  if (!file) return null
+  const s = fs.readFileSync(file, 'utf8')
+  if (!s.includes('@qbeka/mini-editor')) return null
+  if (s === BOOT_LINES) {
+    fs.unlinkSync(file)
+    return { file, note: 'removed' }
+  }
+  const out = s
+    .replace(/^import \{ start \} from '@qbeka\/mini-editor'\r?\n/m, '')
+    .replace(/\n*\/\/ mini-editor: the editor in dev, an empty function in production\r?\nstart\(\)\r?\n?/, '\n')
+  fs.writeFileSync(file, out)
+  return { file, note: 'removed start()' }
+}
+
 /** Undo wireNext / wireMetro: drop the require/import and unwrap the call. */
 export function unwrapConfig(root: string, names: string[], mod: string): Change | null {
   const file = findFile(root, names)

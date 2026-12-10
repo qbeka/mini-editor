@@ -118,7 +118,8 @@ export function devTransform(code: string, file: string, o: DevTransformOptions)
   const tags = o.tags === false || isMarkup(file) ? [] : sourceTags(code, file, rel)
   if (!mightHaveTune(code) || isMarkup(file)) return tags.length ? applyEdits(code, tags, file) : null
   const s = scan(code, file)
-  if (!s.calls.length) return tags.length ? applyEdits(code, tags, file) : null
+  // a file that only calls start() (Next's instrumentation-client) still needs to know where the sidecar is
+  if (!s.calls.length) return tags.length || (o.endpoint && s.imports.length) ? applyEdits(code, tags, file, o.endpoint && s.imports.length ? endpointHeader(o) : '') : null
   const react = o.react ?? (/\.[jt]sx$/.test(file) || /from\s+['"]react['"]/.test(code))
   const edits: Edit[] = [...tags]
   let usesHook = false
@@ -135,14 +136,17 @@ export function devTransform(code: string, file: string, o: DevTransformOptions)
   }
   let header = ''
   if (usesHook) header += `import "@qbeka/mini-editor";\nimport { useTune as __useTune } from "@qbeka/mini-editor/react";\n`
-  if (o.endpoint) {
-    // The sidecar may bind a later port than the one configured; the client finds it by pinging for this
-    // root's id (a hash, so the path is not exposed).
-    header += `globalThis.__MINI_EDITOR_ENDPOINT__ ??= ${JSON.stringify(o.endpoint)};\n`
-    header += `globalThis.__MINI_EDITOR_ROOT_ID__ ??= ${JSON.stringify(rootId(o.root))};\n`
-    if (o.token) header += `globalThis.__MINI_EDITOR_TOKEN__ = ${JSON.stringify(o.token)};\n`
-  }
-  return applyEdits(code, edits, file, header)
+  return applyEdits(code, edits, file, header + endpointHeader(o))
+}
+
+function endpointHeader(o: DevTransformOptions) {
+  if (!o.endpoint) return ''
+  // The sidecar may bind a later port than the one configured; the client finds it by pinging for this
+  // root's id (a hash, so the path is not exposed).
+  let header = `globalThis.__MINI_EDITOR_ENDPOINT__ ??= ${JSON.stringify(o.endpoint)};\n`
+  header += `globalThis.__MINI_EDITOR_ROOT_ID__ ??= ${JSON.stringify(rootId(o.root))};\n`
+  if (o.token) header += `globalThis.__MINI_EDITOR_TOKEN__ = ${JSON.stringify(o.token)};\n`
+  return header
 }
 
 function lineOf(code: string, pos: number) {

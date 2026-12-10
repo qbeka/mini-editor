@@ -8,7 +8,7 @@ import { listFiles } from '../server/handler'
 import { cleanSource } from './clean'
 import { demoNext, demoPlain, demoVite, removeDemo } from './demo'
 import { serve } from './serve'
-import { detect, METRO_FILES, NEXT_FILES, removeAgents, unwireVite, unwrapConfig, wireMetro, wireNext, wireVite, writeAgents, type Change, type Project } from './stack'
+import { detect, METRO_FILES, NEXT_FILES, removeAgents, unwireNextBoot, unwireVite, unwrapConfig, wireMetro, wireNext, wireNextBoot, wireVite, writeAgents, type Change, type Project } from './stack'
 
 const dist = path.dirname(fileURLToPath(import.meta.url))
 const pkgRoot = path.join(dist, '..')
@@ -73,7 +73,7 @@ async function init() {
   const notes: string[] = []
   const demo = (r: { changes: Change[]; note?: string }) => (changes.push(...r.changes), r.note && notes.push(r.note))
   if (p.stack === 'vite') changes.push(wireVite(cwd))
-  if (p.stack === 'next') changes.push(wireNext(cwd))
+  if (p.stack === 'next') changes.push(wireNext(cwd), wireNextBoot(cwd))
   if (p.stack === 'expo') changes.push(wireMetro(cwd))
   if (flag('demo')) {
     if (p.stack === 'vite') demo(demoVite(cwd))
@@ -112,7 +112,7 @@ function clean() {
     log(`  ${rel(f)}  ${r.calls} tune() inlined`)
   }
   if (!dry) {
-    const config = [unwireVite(cwd), unwrapConfig(cwd, NEXT_FILES, '@qbeka/mini-editor/next'), unwrapConfig(cwd, METRO_FILES, '@qbeka/mini-editor/metro'), removeAgents(cwd)]
+    const config = [unwireVite(cwd), unwrapConfig(cwd, NEXT_FILES, '@qbeka/mini-editor/next'), unwireNextBoot(cwd), unwrapConfig(cwd, METRO_FILES, '@qbeka/mini-editor/metro'), removeAgents(cwd)]
     for (const c of config) if (c) log(`  ${rel(c.file)}  ${c.note}`)
     const stub = path.join(cwd, 'mini-editor.js')
     if (fs.existsSync(stub)) {
