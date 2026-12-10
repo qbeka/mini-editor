@@ -70,7 +70,7 @@ export function walk(dir: string, out: string[] = []): string[] {
 
 /** Markers that only exist in mini-editor's dev runtime, overlay (a <mini-editor> host in a shadow root), hook and save client. */
 // '"mini-editor"' is the overlay's element name (the helpers' Symbol.for("mini-editor.kind") tag is allowed to ship).
-export const EDITOR_MARKERS = ['__MINI_EDITOR__', '"mini-editor"', 'attachShadow', '__useTune', '/__mini-editor']
+export const EDITOR_MARKERS = ['__MINI_EDITOR__', '"mini-editor"', 'attachShadow', '__useTune', '/__mini-editor', 'data-me-src']
 
 // Frameworks' own shadow roots, which are not ours: Next's route announcer.
 const FOREIGN_SHADOW = ['__next-route-announcer__']
