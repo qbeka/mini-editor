@@ -32,6 +32,34 @@ export interface PickInfo {
   selector: string
   /** file:line:col of the JSX element, when the dev transform tagged it. */
   src?: string
+  /** Where Save writes this row: the winning rule's file and selector, the JSX element, or a plain page. Null: nowhere known. */
+  target: PickTarget | null
+}
+
+export interface PickTarget {
+  rule?: { file: string; selector: string }
+  src?: string
+  page?: string
+  /** The rule writes this unit: px from the row divided by per (em, rem, %). */
+  unit?: { suffix: string; per: number }
+}
+
+// Rows whose name is the CSS property (or shorthand) Save writes. The rest write their longhands.
+const CSS_ROWS = /^(padding|margin)(-(block|inline|top|right|bottom|left))?$|^(gap|row-gap|column-gap|border-radius|border-(top|bottom)-(left|right)-radius|font-size|line-height|letter-spacing|font-weight|color|border-width|border-color|box-shadow|opacity|top|left|z-index)$/
+
+/** The CSS changes a picked row asks Save for. */
+export function pickChanges(e: Entry): { name: string; longhands: string[]; value: string; before: string }[] {
+  const p = e.pick!
+  const u = p.target?.unit
+  const conv = (v: any) => {
+    const t = p.text(v)
+    const m = u && /^(-?[\d.]+)px$/.exec(t)
+    return m ? `${Number((+m[1] / u!.per).toFixed(3))}${u!.suffix}` : t
+  }
+  const value = conv(e.value), before = conv(e.saved)
+  if (p.prop === 'text') return [{ name: 'text', longhands: [], value, before }]
+  if (CSS_ROWS.test(p.prop)) return [{ name: p.prop, longhands: p.css, value, before }]
+  return p.css.map((c) => ({ name: c, longhands: [c], value, before }))
 }
 
 /** Record every literal an entry's file has held, so a hidden A/B take that matches one is not unsaved work. */
@@ -271,48 +299,50 @@ export class Store {
   }
 
   async save(ids?: string[], o: { dry?: boolean } = {}): Promise<SaveResult[]> {
-    // picked props write through their own route
-    const list = (ids ? ids.map((id) => this.entries.get(id)!).filter(Boolean) : this.dirty()).filter((e) => !e.pick)
-    const out: SaveResult[] = []
+    const all = ids ? ids.map((id) => this.entries.get(id)!).filter(Boolean) : this.dirty()
     const g = globalThis as any
     const dry = o.dry || g.__MINI_EDITOR_DRY__
+    // tune() values write to their call; picked props to the rule, JSX or page they came from (never in a dry run)
+    const list = all.filter((e) => !e.pick)
+    const picks = dry ? [] : all.filter((e) => e.pick)
+    const out: SaveResult[] = []
     let source: string | undefined = dry ? g.__MINI_EDITOR_DRY_SOURCE__ : undefined
     // Find the save server first: a sidecar may have moved off a port another app holds. This also reads the
     // session token from /ping. Dry runs (demos) try too, but go on without a server.
     let base = this.endpoint
-    if (list.length) {
+    if (list.length || picks.length) {
       try {
         base = await resolveEndpoint(this.endpoint, g.__MINI_EDITOR_ROOT_ID__)
       } catch (err) {
         if (!dry) {
           const error = friendlyError(err, this.endpoint)
-          for (const e of list) out.push({ id: e.id, ok: false, error })
+          for (const e of [...list, ...picks]) out.push({ id: e.id, ok: false, error })
           this.bump()
           return out
         }
       }
     }
-    const post = (e: Entry) => {
+    const post = (route: string, body: any) => {
       const headers: Record<string, string> = { 'content-type': 'application/json' }
       const token = tokenFor(base)
       if (token) headers['x-mini-editor-token'] = token
-      return fetch(base + '/save', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ id: e.id, kind: e.kind, value: plain(e.value), saved: e.saved, loc: e.loc, dry, source }),
-      })
+      return fetch(base + route, { method: 'POST', headers, body: JSON.stringify(body) })
+    }
+    const send = async (route: string, body: any) => {
+      let res = await post(route, body)
+      let j = await readJson(res)
+      if (res.status === 403 && j?.code === 'token') {
+        // The dev server restarted with a new session: read the token again and retry once.
+        forgetEndpoint(base)
+        base = await resolveEndpoint(this.endpoint, g.__MINI_EDITOR_ROOT_ID__).catch(() => base)
+        res = await post(route, body)
+        j = await readJson(res)
+      }
+      return { res, j }
     }
     for (const e of list) {
       try {
-        let res = await post(e)
-        let j = await readJson(res)
-        if (res.status === 403 && j?.code === 'token') {
-          // The dev server restarted with a new session: read the token again and retry once.
-          forgetEndpoint(base)
-          base = await resolveEndpoint(this.endpoint, g.__MINI_EDITOR_ROOT_ID__).catch(() => base)
-          res = await post(e)
-          j = await readJson(res)
-        }
+        const { res, j } = await send('/save', { id: e.id, kind: e.kind, value: plain(e.value), saved: e.saved, loc: e.loc, dry, source })
         if (res.ok && j?.ok) {
           if (source !== undefined && typeof j.code === 'string') source = j.code
           e.saved = plain(e.value)
@@ -322,6 +352,32 @@ export class Store {
       } catch (err: any) {
         forgetEndpoint(base)
         out.push({ id: e.id, ok: false, error: friendlyError(err, base) })
+      }
+    }
+    // one request per element and place it writes to
+    const batches = new Map<string, Entry[]>()
+    for (const e of picks) {
+      const t = e.pick!.target
+      if (!t) {
+        out.push({ id: e.id, ok: false, error: 'Nothing on the page says where this comes from. Copy the prompt instead.' })
+        continue
+      }
+      const key = e.pick!.group + ' ' + JSON.stringify(t)
+      batches.set(key, [...(batches.get(key) ?? []), e])
+    }
+    for (const batch of batches.values()) {
+      try {
+        const { unit: _, ...target } = batch[0].pick!.target!
+        const { res, j } = await send('/style', { ...target, changes: batch.flatMap(pickChanges) })
+        if (res.ok && j?.ok) {
+          batch.forEach((e, i) => {
+            e.saved = plain(e.value)
+            out.push({ id: e.id, ok: true, file: j.file, diff: i ? [] : j.diff })
+          })
+        } else for (const e of batch) out.push({ id: e.id, ok: false, error: replyError(res.status, j) })
+      } catch (err: any) {
+        forgetEndpoint(base)
+        for (const e of batch) out.push({ id: e.id, ok: false, error: friendlyError(err, base) })
       }
     }
     this.bump()

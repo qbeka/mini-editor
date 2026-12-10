@@ -4,7 +4,7 @@
 import { bezier } from '../values'
 import type { TuneOptions } from '../values'
 import { equal, plain } from '../kinds'
-import type { Store } from '../store'
+import type { PickTarget, Store } from '../store'
 
 export interface PickProp {
   /** Row name, and the CSS property it writes unless `css` lists longhands. */
@@ -216,6 +216,101 @@ const groups = new WeakMap<Element, string>()
 /** The file:line:col the dev transform put on the JSX element, if any. */
 export const srcOf = (el: Element) => el.getAttribute('data-me-src') ?? undefined
 
+/** Specificity of one selector as a sortable number: ids, then classes, attributes and pseudo-classes, then types. */
+export function specificity(sel: string): number {
+  const s = sel.replace(/:where\([^)]*\)/g, '').replace(/::?(before|after|first-line|first-letter|placeholder|marker|selection)\b/g, ' x')
+  const ids = (s.match(/#[\w-]+/g) ?? []).length
+  const classes = (s.match(/\.[\w-]+|\[[^\]]*\]|:(?!:)[\w-]+/g) ?? []).length
+  const types = (s.replace(/\[[^\]]*\]|\([^)]*\)/g, '').match(/(^|[\s>+~(])[a-zA-Z][\w-]*/g) ?? []).length
+  return ids * 10000 + classes * 100 + types
+}
+
+/** Which source file a stylesheet came from, if the dev server says: Vite's style tags, or a same-origin link. */
+function sheetFile(sheet: CSSStyleSheet): string | null {
+  const node = sheet.ownerNode as Element | null
+  if (!node) return null
+  const vite = node.getAttribute('data-vite-dev-id')
+  if (vite) return vite
+  if (node.tagName === 'LINK') {
+    const u = new URL((node as HTMLLinkElement).href, location.href)
+    return u.origin === location.origin && !u.pathname.startsWith('/_next/') && u.pathname.endsWith('.css') ? u.pathname : null
+  }
+  // a <style> written in a plain page is part of that page's file
+  if (node.tagName === 'STYLE' && !node.hasAttribute('data-vite-dev-id') && document.querySelector('script[type="importmap"]')) return pageFile()
+  return null
+}
+
+const pageFile = () => (location.pathname.endsWith('/') ? location.pathname + 'index.html' : location.pathname)
+
+/**
+ * The rule that wins for these longhands on the element, by !important, specificity and order. With no
+ * longhands: the element's own most specific rule from a file Save can write.
+ */
+export function winningRule(el: Element, longhands: string[]): { sheet: CSSStyleSheet; selector: string; declared: string } | null {
+  let best: { sheet: CSSStyleSheet; selector: string; declared: string; score: number } | null = null
+  let order = 0
+  const visit = (rules: CSSRuleList, sheet: CSSStyleSheet) => {
+    for (const r of rules) {
+      order++
+      if (r instanceof CSSMediaRule && !matchMedia(r.media.mediaText).matches) continue
+      if (r instanceof CSSStyleRule) {
+        const sets = longhands.length ? longhands.filter((l) => r.style.getPropertyValue(l)) : sheetFile(sheet) ? ['*'] : []
+        if (sets.length) {
+          const parts = r.selectorText.split(',').filter((p) => {
+            try {
+              return el.matches(p)
+            } catch {
+              return false
+            }
+          })
+          if (parts.length) {
+            const imp = sets.some((l) => r.style.getPropertyPriority(l) === 'important') ? 1e9 : 0
+            const score = imp + Math.max(...parts.map(specificity)) * 1e4 + order
+            if (!best || score >= best.score) best = { sheet, selector: r.selectorText, declared: longhands.length ? r.style.getPropertyValue(sets[0]) : '', score }
+          }
+        }
+      }
+      if ('cssRules' in r && (r as CSSGroupingRule).cssRules) visit((r as CSSGroupingRule).cssRules, sheet)
+    }
+  }
+  for (const sheet of document.styleSheets) {
+    try {
+      visit(sheet.cssRules, sheet)
+    } catch {} // cross-origin sheets cannot be read
+  }
+  return best
+}
+
+/** Where Save writes a row. An inline style or no known rule falls back to the JSX element. */
+export function targetOf(el: Element, css: string[], text: boolean): PickTarget | null {
+  const src = srcOf(el)
+  if (text) return src ? { src } : document.querySelector('script[type="importmap"]') ? { page: pageFile() } : null
+  const inline = css.some((c) => (el as HTMLElement).style?.getPropertyValue(c))
+  if (!inline) {
+    const win = winningRule(el, css)
+    const file = win && sheetFile(win.sheet)
+    if (win && file) return { rule: { file, selector: win.selector }, ...unitOf(el, css, win.declared) }
+    // inherited or default: the element's own rule is a better home than an inline style, when it has one
+    if (!win) {
+      const own = winningRule(el, [])
+      if (own) return { rule: { file: sheetFile(own.sheet)!, selector: own.selector } }
+    }
+  }
+  return src ? { src } : null
+}
+
+/**
+ * Keep the unit the source wrote: a row tunes px, but -0.02em stays em. The factor comes from what the
+ * browser computed for the declared number.
+ */
+function unitOf(el: Element, css: string[], declared: string): { unit?: { suffix: string; per: number } } {
+  const m = /^(-?[\d.]+)(em|rem|%|vw|vh|ch)$/.exec(declared.trim())
+  if (!m || !+m[1] || css.length !== 1) return {}
+  const computed = parseFloat(getComputedStyle(el).getPropertyValue(css[0]))
+  if (!Number.isFinite(computed) || !computed) return {}
+  return { unit: { suffix: m[2], per: computed / +m[1] } }
+}
+
 /** Add rows for an element's props. Picking the same element again returns its group. */
 export function addPick(store: Store, el: Element): string {
   const known = groups.get(el)
@@ -229,18 +324,17 @@ export function addPick(store: Store, el: Element): string {
   for (const p of propsOf(el)) {
     const id = `${group}.${p.prop}`
     const e = store.read(id, p.value, p.opts)
-    e.pick = { group, el, prop: p.prop, css: p.css, text: p.text, selector, src: srcOf(el) }
-    const first = plain(p.value)
+    e.pick = { group, el, prop: p.prop, css: p.css, text: p.text, selector, src: srcOf(el), target: targetOf(el, p.css, p.prop === 'text') }
     if (p.prop === 'text') {
       const node = ownText(el)!
       const raw = node.data
-      store.on(id, (v) => (node.data = equal(plain(v), first) ? raw : raw.replace(raw.trim(), String(v))))
+      store.on(id, (v) => (node.data = equal(plain(v), e.saved) ? raw.replace(raw.trim(), String(e.saved)) : raw.replace(raw.trim(), String(v))))
       continue
     }
-    // while tuning the row wins over every rule; back at the first value the page's own style returns
+    // while tuning the row wins over every rule; back at the saved value the page's own style returns
     const orig = p.css.map((c) => [c, style.getPropertyValue(c), style.getPropertyPriority(c)] as const)
     store.on(id, (v) => {
-      const back = equal(plain(v), first)
+      const back = equal(plain(v), e.saved)
       for (const [c, val, prio] of orig) {
         if (back) val ? style.setProperty(c, val, prio) : style.removeProperty(c)
         else style.setProperty(c, p.text(v), 'important')

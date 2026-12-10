@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { findCall, rewrite, RewriteError } from './rewrite'
 import { checkRequest, mayReadToken, maySave, newToken, rootId, tokenOk, TOKEN_HEADER, MESSAGES, type GuardOptions } from './guard'
 import { checkSave } from './validate'
+import { saveStyle } from './style'
 import type { Kind } from '../kinds'
 
 export const PREFIX = '/__mini-editor'
@@ -146,7 +147,7 @@ export function createHandler(o: HandlerOptions) {
     const url = (req.url ?? '').split('?')[0]
     if (!url.startsWith(PREFIX)) return next ? next() : send(res, 404, { ok: false, error: 'not found' })
     const route = url.slice(PREFIX.length)
-    const known = route === '/ping' || route === '/save'
+    const known = route === '/ping' || route === '/save' || route === '/style'
     if (!known) return next ? next() : send(res, 404, { ok: false, error: 'not found' })
     const v = checkRequest(req, guard)
     if (!v.ok) return send(res, v.status, { ok: false, error: v.error, code: v.code })
@@ -163,18 +164,19 @@ export function createHandler(o: HandlerOptions) {
     }
     try {
       if (route === '/ping') return send(res, 200, { ok: true, mini: true, id, ...(mayReadToken(req, v, guard) ? { token: guard.token } : {}) }, v.origin)
-      if (route === '/save' && req.method === 'POST') {
+      // /style writes let HMR run: the page has to pick up the rule or JSX it now holds
+      if ((route === '/save' || route === '/style') && req.method === 'POST') {
         // A tunnel agent or proxy on this machine forwards remote visitors from loopback: the Host tells them apart.
         if (!maySave(req, guard)) return send(res, 403, { ok: false, error: MESSAGES.host, code: 'host' }, v.origin)
         if (!tokenOk(req.headers[TOKEN_HEADER], guard.token)) return send(res, 403, { ok: false, error: MESSAGES.token, code: 'token' }, v.origin)
-        let body: SaveBody
+        let body: any
         try {
           body = JSON.parse(await readBody(req))
         } catch (e) {
           if (e instanceof TooLarge) return send(res, 413, { ok: false, error: 'The save request is too large.' }, v.origin)
           return send(res, 400, { ok: false, error: 'The save request could not be read.' }, v.origin)
         }
-        return send(res, 200, save(root, body, o.onWrite), v.origin)
+        return send(res, 200, route === '/style' ? saveStyle(root, body) : save(root, body, o.onWrite), v.origin)
       }
     } catch (e: any) {
       const status = e instanceof RewriteError ? e.status : 500

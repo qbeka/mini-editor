@@ -34,3 +34,18 @@ describe('pick', () => {
     expect(s.selected).toBeNull()
   })
 })
+
+describe('pick changes', () => {
+  const entry = (prop: string, css: string[], value: any, saved: any, target: any = {}) =>
+    ({ value, saved, pick: { prop, css, text: (v: any) => (typeof v === 'number' ? `${v}px` : String(v)), target } }) as any
+  it('names shorthand rows by their property and splits the rest into longhands', async () => {
+    const { pickChanges } = await import('../src/store')
+    expect(pickChanges(entry('padding-inline', ['padding-right', 'padding-left'], 18, 14))).toEqual([{ name: 'padding-inline', longhands: ['padding-right', 'padding-left'], value: '18px', before: '14px' }])
+    expect(pickChanges(entry('size', ['width', 'height'], 20, 16)).map((c) => c.name)).toEqual(['width', 'height'])
+    expect(pickChanges(entry('text', [], 'Go now', 'Go'))[0]).toMatchObject({ name: 'text', value: 'Go now', before: 'Go' })
+  })
+  it('writes the unit the rule used', async () => {
+    const { pickChanges } = await import('../src/store')
+    expect(pickChanges(entry('letter-spacing', ['letter-spacing'], 0.8, -0.44, { unit: { suffix: 'em', per: 22 } }))[0]).toMatchObject({ value: '0.036em', before: '-0.02em' })
+  })
+})
