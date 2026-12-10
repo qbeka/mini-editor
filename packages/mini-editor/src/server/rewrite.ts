@@ -1,6 +1,6 @@
 // Token-precise write-back. Walk the existing literal next to the new value and replace only the
 // tokens that changed. Structure changes (added points) reprint just that subtree in the file's style.
-import { toArgs, type Kind } from '../kinds'
+import { equal, toArgs, type Kind } from '../kinds'
 import { blocksOf, evaluate, parseBlock, scan, unwrap, walk, UNKNOWN, type Block, type Node, type TuneCall } from './ast'
 
 interface Edit { start: number; end: number; text: string }
@@ -277,6 +277,7 @@ export function rewrite(code: string, file: string, input: RewriteInput): Rewrit
   const v = unwrap(call.value)
   const helper = v.type === 'CallExpression' && v.callee.type === 'Identifier' ? helperNames.get(v.callee.name) : undefined
   const args = helper ? toArgs(input.kind, input.value) : null
+  if (helper && args) dropDefaults(input.kind, args, v.arguments[0])
   if (helper && args) {
     const prevArgs = input.saved !== undefined ? toArgs(input.kind, input.saved) : null
     args.forEach((a, i) => {
@@ -312,4 +313,25 @@ export function rewrite(code: string, file: string, input: RewriteInput): Rewrit
 /** Print a plain value as a literal in the style of `code` (quotes, leading zeros). Pass `file` to read quotes from the AST. */
 export function printValue(v: any, code: string, file?: string): string {
   return new Patcher(code, { code, offset: 0 }, detectStyle(code, file)).print(v, '')
+}
+
+// What transform() and camera() fill in for a key the call leaves out.
+const DEFAULTS: Partial<Record<Kind, Record<string, unknown>>> = {
+  transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
+  camera: { position: [0, 0, 5], target: [0, 0, 0], fov: 50 },
+}
+
+/** Keys the call left out and that still hold their default stay out: Save adds no scale: [1, 1, 1]. */
+function dropDefaults(kind: Kind, args: any[], node: Node | undefined) {
+  const defs = DEFAULTS[kind]
+  const obj = args[0]
+  if (!defs || !obj || typeof obj !== 'object') return
+  const src = node ? unwrap(node) : undefined
+  const written = new Set<string>()
+  if (src?.type === 'ObjectExpression')
+    for (const prop of src.properties) {
+      const k = prop.key?.type === 'Identifier' ? prop.key.name : prop.key?.value
+      if (typeof k === 'string') written.add(k)
+    }
+  for (const k of Object.keys(defs)) if (!written.has(k) && equal(obj[k], defs[k])) delete obj[k]
 }

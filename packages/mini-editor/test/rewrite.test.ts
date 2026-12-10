@@ -96,7 +96,12 @@ describe('helpers', () => {
   it('transform and camera objects', () => {
     const src = `tune('box', transform({ position: [0, 1, 0] }))`
     const out = rw(src, 'a.ts', 'box', 'transform', { position: [0, 1.5, 0], rotation: [0, 0, 0], scale: [1, 1, 1] })
-    expect(out).toBe(`tune('box', transform({ position: [0, 1.5, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }))`)
+    expect(out).toBe(`tune('box', transform({ position: [0, 1.5, 0] }))`)
+    // a changed key the call left out is added; a written default stays written
+    expect(rw(src, 'a.ts', 'box', 'transform', { position: [0, 1, 0], rotation: [0, 0.5, 0], scale: [1, 1, 1] })).toBe(`tune('box', transform({ position: [0, 1, 0], rotation: [0, 0.5, 0] }))`)
+    const full = `tune('box', transform({ position: [0, 1, 0], scale: [1, 1, 1] }))`
+    expect(rw(full, 'a.ts', 'box', 'transform', { position: [2, 1, 0], rotation: [0, 0, 0], scale: [1, 1, 1] })).toBe(`tune('box', transform({ position: [2, 1, 0], scale: [1, 1, 1] }))`)
+    expect(rw(`tune('cam', camera({ fov: 40 }))`, 'a.ts', 'cam', 'camera', { position: [0, 0, 5], target: [0, 0, 0], fov: 35 })).toBe(`tune('cam', camera({ fov: 35 }))`)
   })
 })
 
