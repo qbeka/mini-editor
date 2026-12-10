@@ -100,6 +100,15 @@ describe('next and metro configs', () => {
     run(dir, 'clean')
     expect(read(dir, 'instrumentation-client.js')).toBe(own)
   })
+  it('next: keeps the config double quotes and semicolons, and clean gives back the same bytes', () => {
+    const cfg = `import type { NextConfig } from "next";\n\nconst nextConfig: NextConfig = {\n  reactStrictMode: true,\n};\n\nexport default nextConfig;\n`
+    const dir = project({ 'package.json': JSON.stringify({ dependencies: { next: '16', react: '19' } }), 'next.config.ts': cfg })
+    run(dir, 'init')
+    expect(read(dir, 'next.config.ts')).toContain(`import { withMiniEditor } from "@qbeka/mini-editor/next";\n`)
+    expect(read(dir, 'next.config.ts')).toContain('export default withMiniEditor(nextConfig);\n')
+    run(dir, 'clean')
+    expect(read(dir, 'next.config.ts')).toBe(cfg)
+  })
   it('metro: wrap and unwrap', () => {
     const cfg = `const { getDefaultConfig } = require('expo/metro-config')\n\nmodule.exports = getDefaultConfig(__dirname)\n`
     const dir = project({ 'package.json': JSON.stringify({ dependencies: { expo: '58' } }), 'metro.config.js': cfg })

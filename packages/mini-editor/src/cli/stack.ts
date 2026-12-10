@@ -88,10 +88,10 @@ export function wireNext(root: string): Change {
   if (s.includes('@qbeka/mini-editor/next')) return { file, note: 'already wired' }
   const cjs = /module\.exports\s*=/.test(s)
   if (cjs) {
-    s = s.replace(/module\.exports\s*=\s*([\s\S]*?);?\s*$/, (_m, e) => `module.exports = withMiniEditor(${e.trim().replace(/;$/, '')})\n`)
-    s = `const { withMiniEditor } = require('@qbeka/mini-editor/next')\n` + s
+    s = s.replace(/module\.exports\s*=\s*([\s\S]*?)(;?)\s*$/, (_m, e, semi) => `module.exports = withMiniEditor(${e.trim()})${semi}\n`)
+    s = inStyle(s, `const { withMiniEditor } = require('@qbeka/mini-editor/next')`) + '\n' + s
   } else if (/export\s+default\s+/.test(s)) {
-    s = s.replace(/export\s+default\s+([\s\S]*?);?\s*$/, (_m, e) => `export default withMiniEditor(${e.trim().replace(/;$/, '')})\n`)
+    s = s.replace(/export\s+default\s+([\s\S]*?)(;?)\s*$/, (_m, e, semi) => `export default withMiniEditor(${e.trim()})${semi}\n`)
     s = addImport(s, `import { withMiniEditor } from '@qbeka/mini-editor/next'`)
   } else throw new Error(`Could not find the export in ${path.basename(file)}. Wrap it with withMiniEditor() from "@qbeka/mini-editor/next".`)
   fs.writeFileSync(file, s)
@@ -109,8 +109,8 @@ export function wireMetro(root: string): Change {
   let s = fs.readFileSync(file, 'utf8')
   if (s.includes('@qbeka/mini-editor/metro')) return { file, note: 'already wired' }
   if (!/module\.exports\s*=/.test(s)) throw new Error(`Could not find module.exports in ${path.basename(file)}. Wrap it with withMiniEditor() from "@qbeka/mini-editor/metro".`)
-  s = s.replace(/module\.exports\s*=\s*([\s\S]*?);?\s*$/, (_m, e) => `module.exports = withMiniEditor(${e.trim().replace(/;$/, '')})\n`)
-  s = `const { withMiniEditor } = require('@qbeka/mini-editor/metro')\n` + s
+  s = s.replace(/module\.exports\s*=\s*([\s\S]*?)(;?)\s*$/, (_m, e, semi) => `module.exports = withMiniEditor(${e.trim()})${semi}\n`)
+  s = inStyle(s, `const { withMiniEditor } = require('@qbeka/mini-editor/metro')`) + '\n' + s
   fs.writeFileSync(file, s)
   return { file, note: 'wrapped with withMiniEditor()' }
 }
@@ -129,7 +129,7 @@ export function wireNextBoot(root: string): Change {
   }
   const s = fs.readFileSync(file, 'utf8')
   if (s.includes('@qbeka/mini-editor')) return { file, note: 'already wired' }
-  fs.writeFileSync(file, addImport(s, `import { start } from '@qbeka/mini-editor'`).replace(/\s*$/, '\n\n// mini-editor: the editor in dev, an empty function in production\nstart()\n'))
+  fs.writeFileSync(file, addImport(s, `import { start } from '@qbeka/mini-editor'`).replace(/\s*$/, `\n\n// mini-editor: the editor in dev, an empty function in production\nstart()${styleOf(s).semi ? ';' : ''}\n`))
   return { file, note: 'added start()' }
 }
 
@@ -143,8 +143,8 @@ export function unwireNextBoot(root: string): Change | null {
     return { file, note: 'removed' }
   }
   const out = s
-    .replace(/^import \{ start \} from '@qbeka\/mini-editor'\r?\n/m, '')
-    .replace(/\n*\/\/ mini-editor: the editor in dev, an empty function in production\r?\nstart\(\)\r?\n?/, '\n')
+    .replace(/^import \{ start \} from ['"]@qbeka\/mini-editor['"];?\r?\n/m, '')
+    .replace(/\n*\/\/ mini-editor: the editor in dev, an empty function in production\r?\nstart\(\);?\r?\n?/, '\n')
   fs.writeFileSync(file, out)
   return { file, note: 'removed start()' }
 }
@@ -191,7 +191,18 @@ function unwrapCall(s: string, name: string) {
 export const NEXT_FILES = NEXT_CONFIGS
 export const METRO_FILES = METRO_CONFIGS
 
-function addImport(s: string, line: string) {
+/** The file's own style: double quotes and semicolons when its imports use them. */
+function styleOf(s: string) {
+  const first = /^(?:import .*|.*require\(.*)$/m.exec(s)?.[0] ?? ''
+  return { double: /from\s+"|require\("/.test(first), semi: /;\s*$/.test(first) }
+}
+function inStyle(s: string, line: string) {
+  const st = styleOf(s)
+  return (st.double ? line.replace(/'/g, '"') : line) + (st.semi ? ';' : '')
+}
+
+function addImport(s: string, raw: string) {
+  const line = inStyle(s, raw)
   const imports = [...s.matchAll(/^import .*$/gm)]
   if (!imports.length) return line + '\n' + s
   const last = imports[imports.length - 1]
