@@ -1,5 +1,5 @@
 // Expo / React Native: wrap your Metro config. Dev starts the sidecar (panel + device relay) and points
-// `@qbeka/mini-editor` at the native runtime; production bundles strip tune() in the transformer.
+// `@qbeka/mini-editor` at the native runtime (the in-page panel on web); production bundles strip tune() in the transformer.
 import path from 'node:path'
 import { bindHost, isLoopbackName, newToken } from './server/guard'
 import { argvPort, firstPort, lanAddress, startSidecar } from './server/sidecar'
@@ -40,6 +40,8 @@ export function withMiniEditor<T extends Record<string, any>>(config: T, o: Mini
   else delete process.env.MINI_EDITOR_TOKEN
   process.env.MINI_EDITOR_UPSTREAM_TRANSFORMER = config.transformer?.babelTransformerPath ?? ''
   const native = path.join(__dirname, 'native.js')
+  // Expo web has a DOM: the panel opens in the page itself, as in a Vite app
+  const web = path.join(__dirname, 'dev.js')
   const upstreamResolve = config.resolver?.resolveRequest
   return {
     ...config,
@@ -47,7 +49,7 @@ export function withMiniEditor<T extends Record<string, any>>(config: T, o: Mini
     resolver: {
       ...config.resolver,
       resolveRequest(context: any, moduleName: string, platform: string) {
-        if (dev && moduleName === '@qbeka/mini-editor') return { type: 'sourceFile', filePath: native }
+        if (dev && moduleName === '@qbeka/mini-editor') return { type: 'sourceFile', filePath: platform === 'web' ? web : native }
         return upstreamResolve ? upstreamResolve(context, moduleName, platform) : context.resolveRequest(context, moduleName, platform)
       },
     },

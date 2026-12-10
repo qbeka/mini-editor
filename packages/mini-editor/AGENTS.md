@@ -44,7 +44,7 @@ Numbers, booleans, strings, colour and gradient strings, `[x, y]` / `[x, y, z]` 
 ## Use
 - Dev server: Alt+T opens the panel, Alt+P picks. Drag, then Save (Cmd+S). Cmd+Z undo, Alt+A captures A, `\` flips A/B.
 - Plain HTML: run `npx mini-editor serve` instead of opening the file.
-- React Native: open the panel URL Metro prints (`http://localhost:5199` or the next free port) in a desktop browser.
+- React Native: open the panel URL Metro prints (`http://localhost:5199` or the next free port) in a desktop browser. Expo web gets the panel in the page, like a Vite app.
 - Port 5199 taken by another app: the save server moves to the next free port on its own. `MINI_EDITOR_PORT=5300` picks the start.
 - Saves only work from the app on localhost, not through a tunnel or another host; turn on `allowRemote` only when the person asks. Expo on a physical phone: `withMiniEditor(config, { devices: true })`.
 - First run: `npx mini-editor init --demo` adds one badge with three tunables (`demo.*`). Leave it unless the person asks; `clean` removes it.

@@ -47,7 +47,7 @@ function configure(env: string) {
     { host: '10.0.0.5', port: 5299 },
   )
   const context = { resolveRequest: (_c: any, name: string, platform: string) => (fallback.push([name, platform]), { type: 'sourceFile', filePath: `/resolved/${name}` }) }
-  return { config, resolve: (name: string) => config.resolver.resolveRequest(context, name, 'ios'), fallback }
+  return { config, resolve: (name: string, platform = 'ios') => config.resolver.resolveRequest(context, name, platform), fallback }
 }
 
 describe('withMiniEditor (metro)', () => {
@@ -55,6 +55,8 @@ describe('withMiniEditor (metro)', () => {
     const { config, resolve, fallback } = configure('development')
     expect(resolve('@qbeka/mini-editor')).toEqual({ type: 'sourceFile', filePath: path.join(dist, 'native.js') })
     expect(fs.existsSync(path.join(dist, 'native.js'))).toBe(true)
+    // Expo web has a DOM: the in-page panel
+    expect(resolve('@qbeka/mini-editor', 'web')).toEqual({ type: 'sourceFile', filePath: path.join(dist, 'dev.js') })
     // Everything else, subpaths included, goes through Metro's resolver.
     expect(resolve('@qbeka/mini-editor/react')).toEqual({ type: 'sourceFile', filePath: '/resolved/@qbeka/mini-editor/react' })
     expect(resolve('react-native')).toEqual({ type: 'sourceFile', filePath: '/resolved/react-native' })

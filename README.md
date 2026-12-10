@@ -82,8 +82,8 @@ Cmd+Z and Shift+Cmd+Z undo and redo, Alt+A captures a snapshot and `\` flips bet
 | --- | --- |
 | Vite | `miniEditor()` from `@qbeka/mini-editor/vite` |
 | Next 16 | `withMiniEditor(config)` from `@qbeka/mini-editor/next`, Turbopack or webpack |
-| Expo / Metro | `withMiniEditor(config)` from `@qbeka/mini-editor/metro`, panel at http://localhost:5199; phones need `{ devices: true }` |
-| Plain HTML | `npx mini-editor serve` |
+| Expo / Metro | `withMiniEditor(config)` from `@qbeka/mini-editor/metro`; on web the panel opens in the page, for simulators at http://localhost:5199; phones need `{ devices: true }` |
+| Plain HTML | `npm init -y` first when the folder has no package.json, then `npx mini-editor serve` |
 | React Three Fiber | `<TuneGizmos />` from `@qbeka/mini-editor/r3f` inside `<Canvas>` |
 
 Next and Expo save through a small server on port 5199. When another app holds it, the server takes the next free port and the page finds it. `MINI_EDITOR_PORT` picks a different start.

@@ -91,7 +91,7 @@ async function init() {
   for (const c of changes) log(`  ${rel(c.file)}  ${c.note}`)
   for (const n of notes) log(`  ${n}`)
   if (p.r3f) log('  Render <TuneGizmos /> from "@qbeka/mini-editor/r3f" inside your <Canvas> for in-scene gizmos.')
-  log(p.stack === 'plain' ? '\nRun: npx mini-editor serve' : p.stack === 'expo' ? '\nStart Expo, then open http://localhost:5199 on this machine.' : '\nStart your dev server and press Alt+T.')
+  log(p.stack === 'plain' ? '\nRun: npx mini-editor serve' : p.stack === 'expo' ? '\nStart Expo. On web press Alt+T, for a simulator or phone open http://localhost:5199 on this machine.' : '\nStart your dev server and press Alt+T.')
 }
 
 function clean() {
