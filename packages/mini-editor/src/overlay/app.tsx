@@ -99,7 +99,8 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
     const inside = !!panel.current?.contains(shadowActive())
     setOpen(next)
     requestAnimationFrame(() => {
-      if (next) panel.current?.focus({ preventScroll: true })
+      // into the panel, unless something in it already has focus by then
+      if (next && !panel.current?.contains(shadowActive())) panel.current?.focus({ preventScroll: true })
       else if (inside) pill.current?.focus({ preventScroll: true })
     })
   }
@@ -504,7 +505,7 @@ function Row({ e, store, root, label }: { e: Entry; store: Store; root: HTMLElem
   if (e.kind === 'number') {
     return (
       <div class="row" data-kind="number" data-id={e.id}>
-        <Bar head label={label} labelTitle={e.loc} onLabelDblClick={reset} value={value} min={e.opts.min} max={e.opts.max} step={e.opts.step} suffix={e.opts.unit} onBegin={begin} onEnd={end} onChange={set} ticks={!e.pick}>
+        <Bar head label={label} labelTitle={e.loc} onLabelDblClick={reset} value={value} min={e.opts.min} max={e.opts.max} step={e.opts.step} suffix={e.opts.unit} onBegin={begin} onEnd={end} onChange={set} ticks>
           <span class="dot" data-on={dirty} />
         </Bar>
         {resetBtn}
