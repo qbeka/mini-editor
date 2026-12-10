@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+  - demo
+  - examples/*
+allowBuilds:
+  esbuild: true

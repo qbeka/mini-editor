@@ -1,0 +1,19 @@
+{
+  "name": "mini-editor-monorepo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm --filter mini-editor build",
+    "dev": "pnpm --filter mini-editor-demo dev",
+    "test": "pnpm --filter mini-editor test",
+    "e2e": "playwright test",
+    "check:name": "node scripts/check-name.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/pngjs": "^6.0.5",
+    "pngjs": "^7.0.0",
+    "typescript": "^5.9.0"
+  },
+  "packageManager": "pnpm@12.10.1"
+}

@@ -1,0 +1,117 @@
+{
+  "name": "@qbeka/mini-editor",
+  "version": "0.1.0",
+  "repository": { "type": "git", "url": "git+https://github.com/qbeka/mini-editor.git", "directory": "packages/mini-editor" },
+  "description": "Little editors for hard to tune values. Save writes back to source.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "mini-editor": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "AGENTS.md",
+    "README.md"
+  ],
+  "sideEffects": [
+    "./dist/dev.js",
+    "./dist/native.js",
+    "./dist/panel.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "react-native": {
+        "development": "./dist/native.js",
+        "default": "./dist/index.js"
+      },
+      "development": "./dist/dev.js",
+      "default": "./dist/index.js"
+    },
+    "./dev": {
+      "types": "./dist/dev.d.ts",
+      "default": "./dist/dev.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./r3f": {
+      "types": "./dist/r3f.d.ts",
+      "development": "./dist/r3f.js",
+      "default": "./dist/r3f-prod.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./next": {
+      "types": "./dist/next.d.cts",
+      "default": "./dist/next.cjs"
+    },
+    "./next-loader": {
+      "default": "./dist/next-loader.cjs"
+    },
+    "./metro": {
+      "types": "./dist/metro.d.cts",
+      "default": "./dist/metro.cjs"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./overlay": {
+      "types": "./dist/overlay.d.ts",
+      "default": "./dist/overlay.js"
+    },
+    "./package.json": "./package.json",
+    "./metro-transformer": {
+      "default": "./dist/metro-transformer.cjs"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@babel/parser": "^7.28.0",
+    "magic-string": "^0.30.21",
+    "ws": "^8.18.0"
+  },
+  "peerDependencies": {
+    "@react-three/fiber": ">=8",
+    "react": ">=18",
+    "three": ">=0.150"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "three": {
+      "optional": true
+    },
+    "@react-three/fiber": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8",
+    "@vitejs/plugin-react": "^6.3.1",
+    "preact": "^10.27.0",
+    "react": "^19.3.1",
+    "three": "^0.187.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^4.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

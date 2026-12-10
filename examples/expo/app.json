@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "mini-editor",
+    "slug": "mini-editor-example-expo",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "bundleIdentifier": "dev.minieditor.example" }
+  }
+}

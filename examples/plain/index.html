@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plain page</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; font: 15px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; color: #141414; background: #f6f5f1; }
+      main { height: 100%; display: grid; place-items: center; }
+      .hero { position: relative; width: 520px; height: 300px; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px rgba(20,20,20,.08), 0 16px 40px -14px rgba(0,0,0,.18); }
+      .hero h1 { position: absolute; left: 28px; top: 22px; margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+      .dot { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 9px; background: #141414; }
+      button { position: absolute; right: 22px; bottom: 20px; height: 34px; padding: 0 14px; border: 0; border-radius: 10px; background: #141414; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="hero" id="hero" data-tune="plain.route">
+        <h1>Plain page</h1>
+        <div class="dot" id="dot"></div>
+        <button id="go">Play</button>
+      </div>
+    </main>
+    <script type="importmap">{ "imports": { "@qbeka/mini-editor": "./mini-editor.js" } }</script>
+    <script type="module">
+      import { tune, path, bezier, samplePath } from '@qbeka/mini-editor'
+
+      const hero = document.getElementById('hero')
+      const dot = document.getElementById('dot')
+      let start = -1e9
+
+      function frame(now) {
+        hero.style.background = tune('plain.bg', 'linear-gradient(in oklab 135deg, #f6d5c8 0%, #c9d8f0 100%)')
+        const route = tune('plain.route', path([[40, 250], [150, 90], [300, 210], [470, 70]]))
+        const ease = tune('plain.ease', bezier(0.65, 0, 0.35, 1))
+        const ms = tune('plain.duration', 1200, { min: 200, max: 3000, step: 10 })
+        const k = Math.min(1, (now - start) / ms)
+        const t = k >= 1 ? 1 : cubic(ease, k)
+        const { point } = samplePath(route, t)
+        dot.style.transform = `translate(${point[0]}px, ${point[1]}px)`
+        requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+      document.getElementById('go').onclick = () => (start = performance.now())
+
+      function cubic([x1, y1, x2, y2], x) {
+        let lo = 0, hi = 1, t = x
+        for (let i = 0; i < 24; i++) {
+          const sx = 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2 + t ** 3
+          if (sx < x) lo = t
+          else hi = t
+          t = (lo + hi) / 2
+        }
+        return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t * t * y2 + t ** 3
+      }
+    </script>
+  </body>
+</html>

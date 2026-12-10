@@ -1,0 +1,11 @@
+{
+  "name": "mini-editor-example-plain",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "mini-editor serve . --port 5182"
+  },
+  "devDependencies": {
+    "@qbeka/mini-editor": "workspace:*"
+  }
+}

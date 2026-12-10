@@ -1,0 +1,25 @@
+{
+  "name": "mini-editor-example-next",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3010",
+    "dev:webpack": "next dev --webpack --port 3010",
+    "build": "next build",
+    "build:webpack": "next build --webpack",
+    "start": "next start --port 3010"
+  },
+  "dependencies": {
+    "@qbeka/mini-editor": "workspace:*",
+    "motion": "^15.0.2",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5.9.3"
+  }
+}
