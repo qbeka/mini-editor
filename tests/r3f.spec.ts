@@ -57,6 +57,19 @@ async function redAt(page: import('@playwright/test').Page, px: number) {
 }
 
 /** Open the transform row and wait until the gizmo is actually on screen (no fixed sleeps: a loaded machine can take seconds). */
+/** Mean x of the logo's near-black pixels in a band through its start: the mesh on screen, not the stored value. */
+async function logoX(page: import('@playwright/test').Page) {
+  const [x, y] = along([0, 1, 0], [1, 0, 0], 0)
+  const clip = { x: Math.max(0, x - 160), y: y - 50, width: 480, height: 100 }
+  const img = (await import('pngjs')).PNG.sync.read(await page.screenshot({ clip }))
+  let sum = 0, n = 0
+  for (let i = 0; i < img.width * img.height; i++) {
+    const [r, g, b] = [img.data[i * 4], img.data[i * 4 + 1], img.data[i * 4 + 2]]
+    if (r < 70 && g < 70 && b < 70) (sum += i % img.width), n++
+  }
+  return n ? clip.x + sum / n : NaN
+}
+
 async function openGizmo(page: import('@playwright/test').Page) {
   await page.goto(URL)
   await page.waitForFunction(() => (window as any).__MINI_EDITOR__?.entries.has('logo.transform'), null, { timeout: 60_000 })
@@ -74,12 +87,15 @@ test('transform gizmo: drag the X arrow in the scene, save', async ({ page }) =>
   await openGizmo(page)
   const [x0, y0] = along([0, 1, 0], [1, 0, 0], 50)
   const [x1, y1] = along([0, 1, 0], [1, 0, 0], 170)
+  const before = await logoX(page)
   const value = () => page.evaluate(() => JSON.parse(JSON.stringify((window as any).__MINI_EDITOR__.entries.get('logo.transform').value)))
   await page.mouse.move(x0, y0)
   await page.mouse.down()
   await page.mouse.move(x1, y1, { steps: 16 })
   await page.mouse.up()
   await expect.poll(async () => (await value()).position[0], { timeout: 10_000 }).toBeGreaterThan(0.5)
+  // the mesh itself follows, as well as the stored value
+  await expect.poll(async () => (await logoX(page)) - before, { timeout: 5_000 }).toBeGreaterThan(40)
   const v = await value()
   expect(v.position[1]).toBe(1)
   expect(v.position[2]).toBe(0)
