@@ -1,6 +1,7 @@
 // A/B takes in the store: neither side may lose an edit, through flips, saves, undo and redo.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Store } from '../src/store'
+import { plain } from '../src/kinds'
 import { calmError, pairChars, stripLine } from '../src/overlay/diff'
 
 /** A fake save server: records what was written, answers ping and save. */
@@ -261,5 +262,19 @@ describe('adapter flags', () => {
     s.setCap('r3f', true)
     expect(s.caps.r3f).toBe(true)
     expect(renders).toBe(1)
+  })
+})
+
+describe('snapshots', () => {
+  it('the first snapshot is a copy too, so a renderer that kept it sees the next one as new', async () => {
+    const { transform } = await import('../src/values')
+    const s = new Store()
+    const e = s.read('mesh.t', transform({ position: [0, 0.5, 0] }))
+    const first = e.snapshot
+    expect(first).not.toBe(e.value)
+    s.set('mesh.t', { ...plain(e.value), position: [0, 1.2, 0] })
+    expect(first.position).toEqual([0, 0.5, 0])
+    expect(e.snapshot.position).toEqual([0, 1.2, 0])
+    expect(e.value.position).toEqual([0, 1.2, 0])
   })
 })

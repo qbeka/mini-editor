@@ -128,7 +128,7 @@ export class Store {
     let e = this.entries.get(id)
     if (!e) {
       const kind = kindOf(value)
-      e = track({ id, kind, value, snapshot: value, saved: plain(value), src: plain(value), opts, loc, version: 0 })
+      e = track({ id, kind, value, snapshot: firstSnapshot(kind, value), saved: plain(value), src: plain(value), opts, loc, version: 0 })
       this.entries.set(id, e)
       this.order.push(id)
       this.bump()
@@ -401,7 +401,7 @@ export class Store {
       return
     }
     const value = make(w.kind, w.value)
-    this.entries.set(w.id, track({ id: w.id, kind: w.kind, value, snapshot: value, saved: w.saved, src: w.saved, opts: w.opts ?? {}, loc: w.loc, version: 0 }))
+    this.entries.set(w.id, track({ id: w.id, kind: w.kind, value, snapshot: firstSnapshot(w.kind, value), saved: w.saved, src: w.saved, opts: w.opts ?? {}, loc: w.loc, version: 0 }))
     this.order.push(w.id)
     this.bump()
   }
@@ -461,4 +461,12 @@ export class Store {
     this.version++
     this.listeners.forEach((fn) => fn())
   }
+}
+
+/**
+ * The first snapshot is a copy, like every later one: value is updated in place, and a renderer that kept
+ * the first arrays as its previous props (R3F does) would see the new ones as unchanged. Uniforms stay live.
+ */
+function firstSnapshot(kind: Kind, value: any) {
+  return value && typeof value === 'object' && kind !== 'uniforms' ? make(kind, plain(value), value) : value
 }
