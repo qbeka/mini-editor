@@ -41,7 +41,7 @@ test('click a button, drag its padding, Save writes the .btn rule in style.css',
   const errors = await pickMode(page)
   await expect(page.locator('main .btn')).toHaveAttribute('data-me-src', /^src\/App\.tsx:\d+:\d+$/)
   await page.locator('main .btn').click()
-  expect(await groups(page)).toEqual(['button.btn'])
+  await expect.poll(() => groups(page)).toEqual(['button.btn'])
   const bar = page.locator('mini-editor [data-id="button.btn.padding-inline"] .bar')
   await bar.focus()
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight')
@@ -68,7 +68,7 @@ test('ArrowUp boxes the parent, ArrowDown goes back, Enter picks', async ({ page
   await page.mouse.move(b.x + 8, b.y + 6)
   await expect(tag).toContainText('div.row')
   await page.keyboard.press('Enter')
-  expect(await groups(page)).toEqual(['div.row'])
+  await expect.poll(() => groups(page)).toEqual(['div.row'])
   await expect(page.locator('mini-editor [data-id="div.row.gap"]')).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -100,7 +100,7 @@ test('the shadow editor changes one layer of a picked shadow, and Save writes th
   const h = (await page.locator('main .hero').boundingBox())!
   await page.mouse.click(h.x + 6, h.y + h.height - 6)
   const id = 'div.hero.box-shadow'
-  expect(await page.evaluate((id) => (window as any).__MINI_EDITOR__.entries.get(id).kind, id)).toBe('shadow')
+  await expect.poll(() => page.evaluate((id) => (window as any).__MINI_EDITOR__.entries.get(id)?.kind, id)).toBe('shadow')
   await page.locator(`mini-editor [data-id="${id}"] .rowhead`).click()
   await page.locator('mini-editor [data-layer="1"]').click()
   const blur = page.locator(`mini-editor [data-id="${id}"] .bar[aria-label="Blur"]`)
