@@ -15,6 +15,7 @@ import { CameraEditor, TransformEditor, UniformsEditor } from './editors/scene'
 import type { EditorProps } from './editors/types'
 import { addPick, dropPick } from './pick'
 import { Picker } from './picker'
+import { promptFor } from './prompt'
 
 const EDITORS: Partial<Record<Kind, (p: EditorProps) => any>> = {
   bezier: BezierEditor,
@@ -75,6 +76,7 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
   const [open, setOpen] = useState(() => (ss.get('open') ?? (remote ? '1' : '0')) === '1')
   const [strip, setStrip] = useState<{ key: number; results: SaveResult[]; out?: boolean } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [copied, setCopied] = useState(0)
   // Pick mode: click an element on the page to get its props as rows. focus is the group whose element is marked.
   const [picking, setPicking] = useState(false)
   const [focus, setFocus] = useState<string | null>(null)
@@ -274,7 +276,12 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
           ))}
         </div>
         <div class="foot">
-          <span class="status">{saving ? 'Saving' : dirty.length ? `${dirty.length} change${dirty.length > 1 ? 's' : ''}` : ''}</span>
+          <span class="status">{saving ? 'Saving' : copied ? 'Copied' : dirty.length ? `${dirty.length} change${dirty.length > 1 ? 's' : ''}` : ''}</span>
+          {dirty.length > 0 && (
+            <button class="icon" onClick={() => copyPrompt(promptFor(store.dirty()), setCopied)} aria-label="Copy a prompt for your agent" title="Copy a prompt for your agent">
+              <Icon.copy />
+            </button>
+          )}
           {dirty.length > 0 && (
             <button class="btn ghost" onClick={() => dirty.forEach((e) => store.reset(e.id))}>
               Revert
@@ -300,6 +307,25 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
       )}
     </>
   )
+}
+
+function copyPrompt(text: string, done: (t: number) => void) {
+  const t = Date.now()
+  const ok = () => {
+    done(t)
+    setTimeout(() => done(0), 1600)
+  }
+  navigator.clipboard?.writeText(text).then(ok, () => {
+    // http pages on another host have no clipboard API
+    const a = document.createElement('textarea')
+    a.value = text
+    a.style.cssText = 'position:fixed;opacity:0'
+    document.body.appendChild(a)
+    a.select()
+    document.execCommand('copy')
+    a.remove()
+    ok()
+  })
 }
 
 function useViewportWidth() {
@@ -452,7 +478,7 @@ function Row({ e, store, root, label }: { e: Entry; store: Store; root: HTMLElem
   if (e.kind === 'number') {
     return (
       <div class="row" data-kind="number" data-id={e.id}>
-        <Bar head label={label} labelTitle={e.loc} onLabelDblClick={reset} value={value} min={e.opts.min} max={e.opts.max} step={e.opts.step} suffix={e.opts.unit} onBegin={begin} onEnd={end} onChange={set} ticks>
+        <Bar head label={label} labelTitle={e.loc} onLabelDblClick={reset} value={value} min={e.opts.min} max={e.opts.max} step={e.opts.step} suffix={e.opts.unit} onBegin={begin} onEnd={end} onChange={set} ticks={!e.pick}>
           <span class="dot" data-on={dirty} />
         </Bar>
         {resetBtn}

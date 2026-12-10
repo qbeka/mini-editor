@@ -380,6 +380,9 @@ export const Icon = {
   pick: () => (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 13.5h-3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v3" /><path d="m8 8 6.25 2.1-2.65 1.15-1.15 2.65Z" /></svg>
   ),
+  copy: () => (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.75" /><path d="M10.5 3.25A1.75 1.75 0 0 0 8.75 2.5h-5a1.25 1.25 0 0 0-1.25 1.25v5a1.75 1.75 0 0 0 .75 1.45" stroke-linecap="round" /></svg>
+  ),
   minus: () => (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 8h9" /></svg>
   ),
