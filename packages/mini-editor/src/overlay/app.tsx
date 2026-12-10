@@ -106,15 +106,26 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
   const toggleRef = useRef(setOpenFocus)
   toggleRef.current = setOpenFocus
 
-  useEffect(() => ss.set('open', open ? '1' : '0'), [open])
+  // Persist changes only: on mount the page may just have written these keys itself (init --demo).
+  const mounted = useRef(false)
+  useEffect(() => {
+    if (mounted.current) ss.set('open', open ? '1' : '0')
+  }, [open])
   // The key handler is registered once and reads live state through refs.
   const openRef = useRef(open)
   openRef.current = open
   useEffect(() => {
     const id = ss.get('selected')
     if (id && store.entries.has(id) && !store.selected) store.select(id)
+    // start() can mount the panel before the page asks for it open (init --demo writes the key on load)
+    if (ss.get('open') === '1' && !openRef.current) setOpen(true)
   }, [store.order.length])
-  useEffect(() => ss.set('selected', store.selected ?? ''), [store.selected])
+  useEffect(() => {
+    if (mounted.current) ss.set('selected', store.selected ?? '')
+  }, [store.selected])
+  useEffect(() => {
+    mounted.current = true
+  }, [])
 
   const dirty = store.dirty()
   const otherDirty = store.otherDirty().length > 0
