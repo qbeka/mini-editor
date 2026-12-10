@@ -16,12 +16,15 @@ import type { EditorProps } from './editors/types'
 import { addPick, dropPick } from './pick'
 import { Picker } from './picker'
 import { promptFor } from './prompt'
+import { ShadowEditor } from './editors/shadow'
+import { parseShadow } from '../shadow'
 
 const EDITORS: Partial<Record<Kind, (p: EditorProps) => any>> = {
   bezier: BezierEditor,
   spring: SpringEditor,
   color: ColorEditor,
   gradient: GradientEditor,
+  shadow: ShadowEditor,
   path: PathEditor,
   vec2: VecEditor,
   vec3: VecEditor,
@@ -594,6 +597,16 @@ function Preview({ e, value }: { e: Entry; value: any }) {
           <span class="prev" style={{ width: 14, height: 14, borderRadius: 4, background: value, boxShadow: 'inset 0 0 0 1px var(--line-hi)' }} />
         </>
       )
+    case 'shadow': {
+      const ls = parseShadow(value) ?? []
+      const l = ls[0]
+      return (
+        <>
+          <span class="val mono">{l ? `${n2(l.x)} ${n2(l.y)} ${n2(l.blur)}${ls.length > 1 ? ` +${ls.length - 1}` : ''}` : ''}</span>
+          <span class="prev shmini" style={{ boxShadow: ls.map((s) => `${s.inset ? 'inset ' : ''}${s.x / 4}px ${s.y / 4}px ${s.blur / 4}px ${s.spread / 4}px ${s.color}`).join(', ') }} />
+        </>
+      )
+    }
     case 'gradient':
       return <span class="prev" style={{ width: 44, height: 14, borderRadius: 4, background: value, boxShadow: 'inset 0 0 0 1px var(--line-hi)' }} />
     case 'path': {

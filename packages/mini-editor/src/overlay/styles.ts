@@ -107,6 +107,10 @@ export const css = /* css */ `
 .picked .group .icon.sm { margin: -4px -6px -4px 0; }
 
 /* Pick mode on the page */
+.shprev { height: 88px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--line-hi); overflow: hidden; display: grid; place-items: center; margin-bottom: 4px; }
+.shprev > div { box-sizing: border-box; border: 1px solid rgba(0, 0, 0, 0.04); }
+.shprev > div { width: 84px; height: 44px; border-radius: 10px; background: #fff; }
+.shmini { width: 14px; height: 14px; border-radius: 4px; background: #fff; }
 .pickbox { position: fixed; left: 0; top: 0; z-index: 2147482999; pointer-events: none; border-radius: 3px; box-shadow: 0 0 0 1.5px var(--accent); }
 .pickbox[data-picking="true"]:not([data-big="true"]) { background: var(--accent-soft); }
 .pickbox[data-big="true"] { box-shadow: inset 0 0 0 2px var(--accent); }

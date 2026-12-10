@@ -69,6 +69,7 @@ Start the dev server, press Alt+T, drag, press Cmd+S. The new literal is written
 | `spring()` | response graph you drag, play, bounce and settle time |
 | `bezier()` | handles with a ball preview and presets; the value is a Motion ease array, and in a string it is `cubic-bezier(…)` |
 | colour, gradient | OKLCH plane, Oklab gradient stops, keeps the source format |
+| box-shadow string | a preview, one dot per layer, X, Y, blur, spread, inset and the layer's colour |
 | `path()` 2D and 3D | anchors and tangent handles; 2D drawn on its `data-tune` element, 3D in the live R3F scene over a ground grid. `useSceneEdit()` tells the app when to step back |
 | `box()` | width, padding and radius handles drawn on the element |
 | `transform()` | translate, rotate and scale gizmos in the R3F scene with `<TuneGizmos />` |

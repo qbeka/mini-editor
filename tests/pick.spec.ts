@@ -94,3 +94,20 @@ test('a production build carries no source tags or editor code', async () => {
   expect(hits, JSON.stringify(hits)).toEqual([])
   expect(EDITOR_MARKERS).toContain('data-me-src')
 })
+
+test('the shadow editor changes one layer of a picked shadow, and Save writes the whole shadow to the rule', async ({ page }) => {
+  const errors = await pickMode(page)
+  const h = (await page.locator('main .hero').boundingBox())!
+  await page.mouse.click(h.x + 6, h.y + h.height - 6)
+  const id = 'div.hero.box-shadow'
+  expect(await page.evaluate((id) => (window as any).__MINI_EDITOR__.entries.get(id).kind, id)).toBe('shadow')
+  await page.locator(`mini-editor [data-id="${id}"] .rowhead`).click()
+  await page.locator('mini-editor [data-layer="1"]').click()
+  const blur = page.locator(`mini-editor [data-id="${id}"] .bar[aria-label="Blur"]`)
+  await blur.focus()
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+  await expect(page.locator('main .hero')).toHaveCSS('box-shadow', 'rgba(20, 20, 20, 0.08) 0px 0px 0px 1px, rgba(0, 0, 0, 0.18) 0px 16px 44px -14px')
+  await page.keyboard.press('Meta+s')
+  await expect.poll(() => fs.readFileSync(CSS, 'utf8'), { timeout: 10_000 }).toContain('box-shadow: 0 0 0 1px rgba(20, 20, 20, 0.08), 0 16px 44px -14px rgba(0, 0, 0, 0.18);')
+  expect(errors).toEqual([])
+})

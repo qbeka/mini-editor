@@ -16,6 +16,7 @@ const ease = tune('card.ease', bezier(0.2, 0.8, 0.2, 1))                      //
 const r    = tune('card.radius', 12, { min: 0, max: 32, step: 1 })
 const bg   = tune('hero.bg', '#f4f1ea')                                       // any CSS colour string
 const fade = tune('hero.fade', 'linear-gradient(in oklab 90deg, #f6d5c8, #c9d8f0)')
+const sh   = tune('card.shadow', '0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px rgba(0, 0, 0, 0.12)') // box-shadow, px lengths
 const p    = tune('carousel.path', path([[0, 0, 0], [2, 1, -1], [4, 0, -3]])) // samplePath(p, t) gives point + tangent; a point may carry its handle: [x, y, z, hx, hy, hz]
 const b    = tune('hero.box', box({ width: 320, padding: 24, borderRadius: 16 })) // style={b} plus data-tune="hero.box"
 const t    = tune('logo.transform', transform({ position: [0, 1, 0] }))         // <mesh {...t} />
