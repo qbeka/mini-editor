@@ -2,31 +2,44 @@
 
 <a href="https://github.com/qbeka/mini-editor/blob/main/docs/loop.mp4"><img src="https://raw.githubusercontent.com/qbeka/mini-editor/main/docs/loop.gif" alt="Dragging a path in the live scene, saving, and the literal changing in source" width="800"></a>
 
-## Install
+## Give it to your agent
 
-```sh
-npx @qbeka/mini-editor init --demo
+Paste this into Claude Code, Codex or Cursor inside your project
+
+```text
+Add mini-editor to this project so I can tune values in the browser. Install it as a dev dependency from https://raw.githubusercontent.com/qbeka/mini-editor/main/cdn/mini-editor.tgz with this project's package manager, run `npx mini-editor init`, then read the mini-editor section it added to AGENTS.md and follow it from now on. Start the dev server and give me the URL.
 ```
 
-`init` detects Vite, Next, Expo or plain HTML, installs the package, wires the dev server and adds a section to AGENTS.md. `--demo` adds a badge with three tunables to your app and opens the panel on it the first time. `npx @qbeka/mini-editor clean` puts every literal back and removes all of it, the demo included.
-
-### From source
-
-Until the package is on npm, build the tarball and install that.
+## Or install it yourself
 
 ```sh
-git clone https://github.com/qbeka/mini-editor
-cd mini-editor
-pnpm install && pnpm build
-pnpm --filter @qbeka/mini-editor pack --pack-destination .
+npm i -D https://raw.githubusercontent.com/qbeka/mini-editor/main/cdn/mini-editor.tgz
+npx mini-editor init
 ```
 
-Then in your app:
+Start your dev server, press Alt+P, click anything on the page, drag a row and press Cmd+S
 
-```sh
-npm i -D /path/to/mini-editor/qbeka-mini-editor-0.1.0.tgz
-npx mini-editor init --demo
+`init` detects Vite, Next, Expo or plain HTML, wires the dev server as a dev-only overlay and adds a section to AGENTS.md. `--demo` also adds a badge with three tunables to your app. `npx mini-editor clean` puts every literal back and removes all of it.
+
+## Try it on a page first
+
+Nothing to install, this loads Pick into the open page and Copy hands what you tuned to your agent as a prompt
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/qbeka/mini-editor@main/cdn/pick.js"></script>
 ```
+
+Or save this as a bookmark and click it on any page
+
+```text
+javascript:(()=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/qbeka/mini-editor@main/cdn/pick.js';document.head.append(s)})()
+```
+
+## Pick
+
+<img src="https://raw.githubusercontent.com/qbeka/mini-editor/main/docs/pick.png" alt="The card title picked on the demo page, its font size dragged in the panel" width="800">
+
+Alt+P or the pick button, then click an element. Its padding, gap, margin, type, colour, background, radius, border, shadow, opacity, blur, transition and position get rows read from the computed style. Save writes each value into the CSS rule that sets it, in that rule's unit, including CSS modules and the copy of a selector inside the `@media` block on screen. With no rule it writes the element's JSX `style` prop, and copy text goes into the JSX or HTML. The copy button next to Save puts every unsaved change on the clipboard as a prompt for your agent.
 
 ## Use
 
@@ -69,7 +82,7 @@ Cmd+Z and Shift+Cmd+Z undo and redo, Alt+A captures a snapshot and `\` flips bet
 | Vite | `miniEditor()` from `@qbeka/mini-editor/vite` |
 | Next 16 | `withMiniEditor(config)` from `@qbeka/mini-editor/next`, Turbopack or webpack |
 | Expo / Metro | `withMiniEditor(config)` from `@qbeka/mini-editor/metro`, panel at http://localhost:5199; phones need `{ devices: true }` |
-| Plain HTML | `npx @qbeka/mini-editor serve` |
+| Plain HTML | `npx mini-editor serve` |
 | React Three Fiber | `<TuneGizmos />` from `@qbeka/mini-editor/r3f` inside `<Canvas>` |
 
 Next and Expo save through a small server on port 5199. When another app holds it, the server takes the next free port and the page finds it. `MINI_EDITOR_PORT` picks a different start.
@@ -85,7 +98,7 @@ miniEditor({ allowRemote: ['.trycloudflare.com'] }) // true: every host Vite all
 ```
 
 ```sh
-npx @qbeka/mini-editor serve --allow-remote .trycloudflare.com   # '*': any host
+npx mini-editor serve --allow-remote .trycloudflare.com   # '*': any host
 ```
 
 That gives everyone who can open those hosts write access to the tuned values in your source, and the dev server warns on every start while it is on. Prefer a list of names: with `true` Vite's own host check is the only gate (Vite skips it under https), and `serve --allow-remote '*'` lets DNS rebinding in.
@@ -99,12 +112,15 @@ Expo on a physical phone: `withMiniEditor(config, { devices: true })` or `MINI_E
 ## Develop
 
 ```sh
+git clone https://github.com/qbeka/mini-editor
+cd mini-editor
 pnpm install
 pnpm build
 pnpm dev          # demo on http://localhost:5173, compare at /demo/, film at /demo/?film=1
 pnpm test
 pnpm e2e
 pnpm check:name   # the npm name is free or points at this repo
+pnpm pack:cdn     # rebuild cdn/mini-editor.tgz, the tarball the install line points at
 ```
 
 Examples: `examples/vite-react` (5180), `examples/r3f` (5181), `examples/plain` (5182), `examples/next` (3010), `examples/expo`.
