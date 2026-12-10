@@ -1,6 +1,6 @@
 // The home page opens on the tool itself: the path editor in the live scene. The first visit in a tab
-// plays it out with a cursor (open the panel, step into the scene, pull an anchor and let it go back),
-// then hands over. Any real input stops it at once. ?tour=0 leaves the page closed.
+// plays it out with a cursor (open the panel, step into the scene, pull an anchor and let it go back,
+// step out, then pick the card's title on the page), then hands over. Any real input stops it at once. ?tour=0 leaves the page closed.
 import { anchorOf } from '@qbeka/mini-editor'
 
 type V3 = number[]
@@ -87,10 +87,14 @@ function play() {
   cur.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 2.5v16.2l4.3-4.1 2.7 6.2 2.7-1.2-2.7-6.1h6z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`
   document.body.appendChild(cur)
   let cx = innerWidth * 0.7, cy = innerHeight * 0.72
+  // while picking, the box follows the cursor as it would a real one
+  let picking = false
+  const point = (type: string) => dispatchEvent(new PointerEvent(type, { clientX: cx, clientY: cy, bubbles: true }))
   const place = (x: number, y: number) => {
     cx = x
     cy = y
     cur.style.transform = `translate3d(${x - 3}px, ${y - 2}px, 0)`
+    if (picking) point('pointermove')
   }
   place(cx, cy)
 
@@ -159,9 +163,25 @@ function play() {
     s.end()
     cur.setAttribute('data-down', 'false')
   })
-  moveTo(4800, 360, () => [cx + 70, cy + 50])
-  add(4900, 0, () => (cur.style.opacity = '0'))
-  add(5300, 0, () => stop(false))
+  // Done brings the panel back, then Pick: any element on the page gets its own rows
+  const DONE = '.scenebar .btn.ghost'
+  const PICK = 'button[aria-label="Pick an element"]'
+  moveTo(4800, 380, () => centerOf(q(DONE)))
+  press(5220, () => q(DONE)?.click())
+  add(5340, 650, (k) => view(mix(EDIT_VIEW.position, home.position, ease(k)), mix(EDIT_VIEW.target, home.target, ease(k))))
+  moveTo(5420, 420, () => centerOf(q(PICK)))
+  press(5880, () => {
+    q(PICK)?.click()
+    picking = true
+  })
+  moveTo(6040, 480, () => centerOf(document.querySelector('.card .t')))
+  press(6720, () => {
+    point('pointerdown')
+    picking = false
+  })
+  moveTo(6900, 360, () => [cx + 60, cy + 40])
+  add(7000, 0, () => (cur.style.opacity = '0'))
+  add(7400, 0, () => stop(false))
 
   let raf = 0
   let finished = false
