@@ -19,7 +19,7 @@ export interface StyleChange {
 
 export interface StyleTarget {
   /** A stylesheet rule: the file (root-relative or a dev-server URL path) and its selector as the browser reports it. */
-  rule?: { file: string; selector: string }
+  rule?: { file: string; selector: string; media?: string }
   /** The JSX element: file:line:col from data-me-src. */
   src?: string
 }
@@ -58,7 +58,7 @@ export function checkChanges(changes: unknown): StyleChange[] {
 // ---------- CSS
 
 interface Decl { name: string; value: string; start: number; end: number; vStart: number; vEnd: number }
-interface Rule { selector: string; open: number; close: number; decls: Decl[] }
+interface Rule { selector: string; open: number; close: number; decls: Decl[]; media: string }
 
 const norm = (s: string) => s.replace(/\s+/g, ' ').replace(/\s*([>+~,])\s*/g, '$1').replace(/"/g, "'").trim()
 
@@ -98,7 +98,7 @@ export function cssRules(code: string): Rule[] {
       }
       if (c === '}') {
         const r = stack.pop()
-        if (r && !r.selector.startsWith('@')) out.push({ selector: r.selector, open: r.open, close: i, decls: r.decls })
+        if (r && !r.selector.startsWith('@')) out.push({ selector: r.selector, open: r.open, close: i, decls: r.decls, media: mediaOf(stack.map((s) => s.selector)) })
       }
       segStart = i + 1
     }
@@ -173,23 +173,81 @@ function setInRule(code: string, rule: Rule, ch: StyleChange): { code: string; a
   return { code: code.slice(0, lastDecl.end) + text + code.slice(lastDecl.end), at: lastDecl.end + semi.length + 1 + indent.length }
 }
 
-/** CSS modules in dev rename .card to ._card_x1y2z: match either form. */
-const unhash = (s: string) => s.replace(/\._([A-Za-z][\w-]*?)_[\w-]{5,}/g, '.$1')
+/**
+ * CSS modules rename .card in dev: Vite to ._card_x1y2z, Turbopack to .page-module__x1y2z__card, Next's webpack
+ * to .page_card__x1y2z. Match the name the source wrote.
+ */
+export const unhash = (s: string) =>
+  s
+    .replace(/\.[\w-]+-module__[\w-]+?__([A-Za-z][\w-]*)/g, '.$1')
+    .replace(/\._([A-Za-z][\w-]*?)_[\w-]{5,}/g, '.$1')
+    .replace(/\.[A-Za-z][\w-]*?_([A-Za-z][\w-]*?)__[\w-]{5}\b/g, '.$1')
 
-export function findRule(code: string, selector: string): Rule {
+/** The module file a hashed class names (page-module__ or page_), to pick between files with the same rule. */
+const moduleOf = (s: string) => /\.([\w-]+?)-module__/.exec(s)?.[1] ?? /\.([A-Za-z][\w-]*?)_[A-Za-z][\w-]*?__[\w-]{5}\b/.exec(s)?.[1]
+
+const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.expo', '.turbo', 'coverage', '.vercel', '.output', 'out'])
+function cssFiles(dir: string, out: string[] = [], depth = 0): string[] {
+  if (depth > 10) return out
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name.startsWith('.')) continue
+    const p = path.join(dir, e.name)
+    if (e.isDirectory() && !SKIP.has(e.name)) cssFiles(p, out, depth + 1)
+    else if (e.isFile() && e.name.endsWith('.css')) out.push(p)
+  }
+  return out
+}
+
+/** The stylesheet that holds this rule, when the browser could not say (Next and webpack serve bundled CSS). */
+export function searchRule(root: string, selector: string): string {
+  const hits = cssFiles(root).filter((f) => {
+    try {
+      findRule(fs.readFileSync(f, 'utf8'), selector)
+      return true
+    } catch {
+      return false
+    }
+  })
+  if (hits.length > 1) {
+    const mod = moduleOf(selector)
+    const named = mod ? hits.filter((f) => path.basename(f).startsWith(mod + '.module.')) : []
+    if (named.length === 1) return named[0]
+    throw new RewriteError(`"${unhash(selector)}" is in ${hits.length} stylesheets. Copy the prompt instead.`, 409)
+  }
+  if (!hits.length) throw new RewriteError(`Could not find "${unhash(selector)}" in this project's stylesheets.`, 404)
+  return hits[0]
+}
+
+/** The @media conditions around a rule, joined and without spaces, to compare with the browser's mediaText. */
+export const mediaOf = (outer: string[]) =>
+  outer
+    .filter((s) => /^@media\b/i.test(s))
+    .map((s) => s.slice(6).replace(/\s+/g, '').toLowerCase())
+    .join('&')
+
+/**
+ * The rule with this selector. media is the @media chain the browser matched it in ('' at the top level); a
+ * file often repeats a selector inside breakpoints, and without media the last copy wins.
+ */
+export function findRule(code: string, selector: string, media?: string): Rule {
   const rules = cssRules(code)
   const want = norm(selector)
   let hits = rules.filter((r) => norm(r.selector) === want)
   if (!hits.length) hits = rules.filter((r) => norm(r.selector) === norm(unhash(selector)))
+  if (typeof media === 'string') {
+    const m = media.replace(/\s+/g, '').toLowerCase()
+    const same = hits.filter((r) => r.media === m)
+    if (same.length) hits = same
+  }
   if (!hits.length) throw new RewriteError(`Could not find "${selector}" in the stylesheet.`, 404)
   return hits[hits.length - 1]
 }
 
-export function patchCss(code: string, selector: string, changes: StyleChange[]) {
+export function patchCss(code: string, selector: string, changes: StyleChange[], media?: string) {
   let s = code
   let first = -1
   for (const ch of changes) {
-    const r = setInRule(s, findRule(s, selector), ch)
+    const r = setInRule(s, findRule(s, selector, media), ch)
     s = r.code
     if (first < 0 || r.at < first) first = r.at
   }
@@ -306,17 +364,18 @@ export function saveStyle(root: string, body: StyleBody, onWrite?: (file: string
     run = (code) => patchJsx(code, file, +m[2], +m[3], changes)
   } else if (body.rule) {
     if (text.length) throw new RewriteError('Copy text is saved through its element, not a rule.', 400)
-    file = resolveInRoot(root, String(body.rule.file).split('?')[0])
+    file = body.rule.file ? resolveInRoot(root, String(body.rule.file).split('?')[0]) : searchRule(root, String(body.rule.selector ?? ''))
     if (!/\.(css|html?)$/.test(file)) throw new RewriteError('Save writes rules in .css and .html files.', 400)
     const selector = body.rule.selector
     if (typeof selector !== 'string' || !selector || selector.length > 500) throw new RewriteError('The save request names no rule.', 400)
+    const media = typeof body.rule.media === 'string' ? body.rule.media.slice(0, 500) : undefined
     run = (code) => {
-      if (file.endsWith('.css')) return patchCss(code, selector, css)
+      if (file.endsWith('.css')) return patchCss(code, selector, css, media)
       // a <style> block inside the page
       for (const m of code.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
         const start = m.index! + m[0].indexOf('>') + 1
         try {
-          const r = patchCss(m[1], selector, css)
+          const r = patchCss(m[1], selector, css, media)
           return { code: code.slice(0, start) + r.code + code.slice(start + m[1].length), at: start + r.at }
         } catch {}
       }

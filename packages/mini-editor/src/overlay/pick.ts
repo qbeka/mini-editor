@@ -72,6 +72,8 @@ export function propsOf(el: Element): PickProp[] {
   const out: PickProp[] = []
   const add = (p: PickProp) => out.push(p)
   const text = ownText(el)
+  // type rows for anything that holds text of its own, even mixed with inline elements (<h1>Edit <code>x</code></h1>)
+  const typed = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())
   const isImg = el.tagName === 'IMG' || el.tagName === 'VIDEO'
   const isSvg = el instanceof SVGElement
   const bg = cs.backgroundColor
@@ -98,7 +100,7 @@ export function propsOf(el: Element): PickProp[] {
   if (margins.some((p) => p.value)) out.push(...margins)
 
   // type
-  if (text) {
+  if (typed) {
     const fs = px(cs.fontSize)
     add({ prop: 'font-size', value: r2(fs), opts: range(fs, 8, 72), text: pxText, css: ['font-size'] })
     if (cs.lineHeight !== 'normal') {
@@ -233,10 +235,12 @@ function sheetFile(sheet: CSSStyleSheet | null): string | null {
   if (vite) return vite
   if (node.tagName === 'LINK') {
     const u = new URL((node as HTMLLinkElement).href, location.href)
-    return u.origin === location.origin && !u.pathname.startsWith('/_next/') && u.pathname.endsWith('.css') ? u.pathname : null
+    if (u.origin !== location.origin) return null
+    // bundled CSS (Next, webpack): the server looks the rule up in the project's stylesheets
+    return u.pathname.startsWith('/_next/') || !u.pathname.endsWith('.css') ? '' : u.pathname
   }
-  // a <style> written in a plain page is part of that page's file
-  if (node.tagName === 'STYLE' && !node.hasAttribute('data-vite-dev-id') && document.querySelector('script[type="importmap"]')) return pageFile()
+  // a <style> written in a plain page is part of that page's file; elsewhere a bundler injected it
+  if (node.tagName === 'STYLE') return document.querySelector('script[type="importmap"]') ? pageFile() : ''
   return null
 }
 
@@ -246,17 +250,18 @@ const pageFile = () => (location.pathname.endsWith('/') ? location.pathname + 'i
  * The rule that wins for these longhands on the element, by !important, specificity and order. With no
  * longhands: the element's own most specific rule from a file Save can write.
  */
-export function winningRule(el: Element, longhands: string[]): { sheet: CSSStyleSheet; selector: string; declared: string } | null {
-  let best: { sheet: CSSStyleSheet; selector: string; declared: string; score: number } | null = null
+export function winningRule(el: Element, longhands: string[]): { sheet: CSSStyleSheet; selector: string; declared: string; media: string } | null {
+  let best: { sheet: CSSStyleSheet; selector: string; declared: string; media: string; score: number } | null = null
   let order = 0
   // parent: the selector a nested rule's & stands for. Nested rules count for the cascade but are not Save targets.
-  const visit = (rules: CSSRuleList, sheet: CSSStyleSheet, parent = '') => {
+  // media: the @media conditions around the rule, so Save picks the same copy of a repeated selector
+  const visit = (rules: CSSRuleList, sheet: CSSStyleSheet, parent = '', media = '') => {
     for (const r of rules) {
       order++
       if (r instanceof CSSMediaRule && !matchMedia(r.media.mediaText).matches) continue
       if (r instanceof CSSStyleRule) {
         const full = !parent ? r.selectorText : r.selectorText.split(',').map((p) => (p.includes('&') ? p.replaceAll('&', `:is(${parent})`) : `:is(${parent}) ${p}`)).join(',')
-        const sets = longhands.length ? longhands.filter((l) => r.style.getPropertyValue(l)) : sheetFile(sheet) ? ['*'] : []
+        const sets = longhands.length ? longhands.filter((l) => r.style.getPropertyValue(l)) : sheetFile(sheet) !== null ? ['*'] : []
         if (sets.length) {
           // the cursor is on the element while picking: its :hover rules match, but they are not its look
           const parts = full.split(',').filter((p) => {
@@ -270,11 +275,14 @@ export function winningRule(el: Element, longhands: string[]): { sheet: CSSStyle
           if (parts.length) {
             const imp = sets.some((l) => r.style.getPropertyPriority(l) === 'important') ? 1e9 : 0
             const score = imp + Math.max(...parts.map(specificity)) * 1e4 + order
-            if ((!best || score >= best.score) && (longhands.length || !parent)) best = { sheet: parent ? (null as any) : sheet, selector: r.selectorText, declared: longhands.length ? r.style.getPropertyValue(sets[0]) : '', score }
+            if ((!best || score >= best.score) && (longhands.length || !parent)) best = { sheet: parent ? (null as any) : sheet, selector: r.selectorText, declared: longhands.length ? r.style.getPropertyValue(sets[0]) : '', media, score }
           }
         }
       }
-      if ('cssRules' in r && (r as CSSGroupingRule).cssRules) visit((r as CSSGroupingRule).cssRules, sheet, r instanceof CSSStyleRule ? (parent ? `:is(${parent}) ${r.selectorText}` : r.selectorText) : parent)
+      if ('cssRules' in r && (r as CSSGroupingRule).cssRules) {
+        const m = r instanceof CSSMediaRule ? [media, r.media.mediaText.replace(/\s+/g, '').toLowerCase()].filter(Boolean).join('&') : media
+        visit((r as CSSGroupingRule).cssRules, sheet, r instanceof CSSStyleRule ? (parent ? `:is(${parent}) ${r.selectorText}` : r.selectorText) : parent, m)
+      }
     }
   }
   for (const sheet of document.styleSheets) {
@@ -293,11 +301,11 @@ export function targetOf(el: Element, css: string[], text: boolean): PickTarget 
   if (!inline) {
     const win = winningRule(el, css)
     const file = win && sheetFile(win.sheet)
-    if (win && file) return { rule: { file, selector: win.selector }, ...unitOf(el, css, win.declared) }
+    if (win && file !== null) return { rule: { file, selector: win.selector, media: win.media }, ...unitOf(el, css, win.declared) }
     // inherited, default or nested: the element's own rule is a better home than an inline style, when it has one
-    if (!win || !file) {
+    if (!win || file === null) {
       const own = winningRule(el, [])
-      if (own) return { rule: { file: sheetFile(own.sheet)!, selector: own.selector } }
+      if (own) return { rule: { file: sheetFile(own.sheet)!, selector: own.selector, media: own.media } }
     }
   }
   return src ? { src } : null

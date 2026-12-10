@@ -37,7 +37,7 @@ export interface PickInfo {
 }
 
 export interface PickTarget {
-  rule?: { file: string; selector: string }
+  rule?: { file: string; selector: string; media?: string }
   src?: string
   page?: string
   /** The rule writes this unit: px from the row divided by per (em, rem, %). */
@@ -368,7 +368,11 @@ export class Store {
     for (const batch of batches.values()) {
       try {
         const { unit: _, ...target } = batch[0].pick!.target!
-        const { res, j } = await send('/style', { ...target, changes: batch.flatMap(pickChanges) })
+        const changes = batch.flatMap(pickChanges)
+        let { res, j } = await send('/style', { ...target, changes })
+        // a rule the server could not find in any stylesheet: the element's JSX still can hold the value
+        const src = batch[0].pick!.src
+        if (res.status === 404 && target.rule && src) ({ res, j } = await send('/style', { src, changes }))
         if (res.ok && j?.ok) {
           batch.forEach((e, i) => {
             e.saved = plain(e.value)

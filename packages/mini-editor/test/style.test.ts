@@ -97,3 +97,36 @@ describe('saveStyle', () => {
     expect(() => saveStyle(root, { changes: [ch('color', 'red')] })).toThrow(/prompt/)
   })
 })
+
+describe('bundled CSS', () => {
+  it('unhashes CSS modules names from Vite, Turbopack and webpack', async () => {
+    const { unhash } = await import('../src/server/style')
+    expect(unhash('._intro_x8k2a h1')).toBe('.intro h1')
+    expect(unhash('.page-module__E0kJGG__intro h1')).toBe('.intro h1')
+    expect(unhash('.page_intro__aB3x9 > p')).toBe('.intro > p')
+    expect(unhash('.btn-primary:hover')).toBe('.btn-primary:hover')
+  })
+  it('finds the stylesheet for a rule when the browser could not say, by module name when two hold it', async () => {
+    const { searchRule } = await import('../src/server/style')
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mini-editor-search-'))
+    fs.mkdirSync(path.join(root, 'app'))
+    fs.writeFileSync(path.join(root, 'app/page.module.css'), `.intro h1 { font-size: 40px; }\n`)
+    fs.writeFileSync(path.join(root, 'app/other.module.css'), `.intro h1 { color: red; }\n`)
+    fs.writeFileSync(path.join(root, 'app/globals.css'), `body { margin: 0 }\n`)
+    expect(searchRule(root, '.page-module__E0kJGG__intro h1')).toBe(path.join(root, 'app/page.module.css'))
+    expect(searchRule(root, 'body')).toBe(path.join(root, 'app/globals.css'))
+    expect(() => searchRule(root, '._intro_x8k2a h1')).toThrow(/2 stylesheets/)
+    expect(() => searchRule(root, '.nope')).toThrow(/Could not find/)
+  })
+})
+
+describe('breakpoints', () => {
+  it('saves into the copy of a rule the browser matched, top level or inside @media', async () => {
+    const { patchCss } = await import('../src/server/style')
+    const css = `.intro h1 { font-size: 40px; }\n\n@media (max-width: 600px) {\n  .intro h1 { font-size: 32px; }\n}\n`
+    const ch = [{ name: 'font-size', longhands: ['font-size'], value: '48px' }]
+    expect(patchCss(css, '.intro h1', ch, '').code).toContain(`.intro h1 { font-size: 48px; }\n\n@media`)
+    expect(patchCss(css, '.intro h1', ch, '(max-width: 600px)').code).toContain(`.intro h1 { font-size: 48px; }\n}`)
+    expect(patchCss(css, '.intro h1', ch).code).toContain(`.intro h1 { font-size: 48px; }\n}`)
+  })
+})
