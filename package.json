@@ -7,7 +7,8 @@
     "dev": "pnpm --filter mini-editor-demo dev",
     "test": "pnpm --filter mini-editor test",
     "e2e": "playwright test",
-    "check:name": "node scripts/check-name.mjs"
+    "check:name": "node scripts/check-name.mjs",
+    "pack:cdn": "pnpm build && cd packages/mini-editor && pnpm pack --out ../../cdn/mini-editor.tgz"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
