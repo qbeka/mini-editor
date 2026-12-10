@@ -13,6 +13,8 @@ import { PathEditor } from './editors/path'
 import { BoxEditor, boxSize } from './editors/box'
 import { CameraEditor, TransformEditor, UniformsEditor } from './editors/scene'
 import type { EditorProps } from './editors/types'
+import { addPick, dropPick } from './pick'
+import { Picker } from './picker'
 
 const EDITORS: Partial<Record<Kind, (p: EditorProps) => any>> = {
   bezier: BezierEditor,
@@ -73,6 +75,11 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
   const [open, setOpen] = useState(() => (ss.get('open') ?? (remote ? '1' : '0')) === '1')
   const [strip, setStrip] = useState<{ key: number; results: SaveResult[]; out?: boolean } | null>(null)
   const [saving, setSaving] = useState(false)
+  // Pick mode: click an element on the page to get its props as rows. focus is the group whose element is marked.
+  const [picking, setPicking] = useState(false)
+  const [focus, setFocus] = useState<string | null>(null)
+  const pickingRef = useRef(picking)
+  pickingRef.current = picking
   const panel = useRef<HTMLDivElement>(null)
   const pill = useRef<HTMLButtonElement>(null)
   const vw = useViewportWidth()
@@ -133,6 +140,11 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
         toggleRef.current(!openRef.current)
         return
       }
+      if (e.altKey && e.code === 'KeyP') {
+        e.preventDefault()
+        setPicking(!pickingRef.current)
+        return
+      }
       if (!openRef.current) return
       if (mod && e.key.toLowerCase() === 's') {
         // a number being typed counts: commit it first
@@ -170,8 +182,14 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
   }, [store])
 
   const groups = new Map<string, Entry[]>()
+  const picked = new Map<string, Entry[]>()
   for (const id of store.order) {
     const e = store.entries.get(id)!
+    if (e.pick) {
+      if (!picked.has(e.pick.group)) picked.set(e.pick.group, [])
+      picked.get(e.pick.group)!.push(e)
+      continue
+    }
     const i = id.lastIndexOf('.')
     const g = i > 0 ? id.slice(0, i) : ''
     if (!groups.has(g)) groups.set(g, [])
@@ -189,8 +207,17 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
     ? `Compare A and B, showing ${side}${otherDirty ? `, ${side === 'A' ? 'B' : 'A'} unsaved` : ''}`
     : 'Compare A and B'
 
+  const onPick = (el: Element) => {
+    const g = addPick(store, el)
+    setPicking(false)
+    setFocus(g)
+    if (!openRef.current) setOpenFocus(true)
+  }
+  const marked = open && !picking && focus ? picked.get(focus)?.[0]?.pick?.el ?? null : null
+
   return (
     <>
+      <Picker picking={picking} show={marked} onPick={onPick} onCancel={() => setPicking(false)} />
       <button ref={pill} class="pill" data-open={open} inert={open} onClick={() => setOpenFocus(true)} aria-label="Open mini-editor">
         <Icon.logo />
         <span>Tune</span>
@@ -203,6 +230,9 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
             <Icon.logo />
             Tune
           </span>
+          <button class="icon" data-on={picking} aria-pressed={picking} onClick={() => setPicking(!picking)} aria-label="Pick an element" title="Pick ⌥P">
+            <Icon.pick />
+          </button>
           <button class="icon" disabled={!store.past.length} onClick={() => store.undo()} aria-label="Undo" title="Undo ⌘Z">
             <Icon.undo />
           </button>
@@ -221,6 +251,19 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
           </button>
         </div>
         <div class="body">
+          {[...picked].reverse().map(([g, list]) => (
+            <div key={g} class="picked" onMouseEnter={() => setFocus(g)}>
+              <div class="group">
+                <span>{g}</span>
+                <button class="icon sm" onClick={() => (dropPick(store, g), focus === g && setFocus(null))} aria-label={`Let go of ${g}`}>
+                  <Icon.close />
+                </button>
+              </div>
+              {list.map((e) => (
+                <Row key={e.id} e={e} store={store} root={root} label={e.pick!.prop} />
+              ))}
+            </div>
+          ))}
           {[...groups].map(([g, list]) => (
             <div key={g}>
               {g && <div class="group">{g}</div>}
@@ -409,7 +452,7 @@ function Row({ e, store, root, label }: { e: Entry; store: Store; root: HTMLElem
   if (e.kind === 'number') {
     return (
       <div class="row" data-kind="number" data-id={e.id}>
-        <Bar head label={label} labelTitle={e.loc} onLabelDblClick={reset} value={value} min={e.opts.min} max={e.opts.max} step={e.opts.step} onBegin={begin} onEnd={end} onChange={set} ticks>
+        <Bar head label={label} labelTitle={e.loc} onLabelDblClick={reset} value={value} min={e.opts.min} max={e.opts.max} step={e.opts.step} suffix={e.opts.unit} onBegin={begin} onEnd={end} onChange={set} ticks>
           <span class="dot" data-on={dirty} />
         </Bar>
         {resetBtn}

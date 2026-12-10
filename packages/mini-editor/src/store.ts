@@ -15,6 +15,23 @@ export interface Entry {
   version: number
   /** Literals the source held earlier this session, oldest first. */
   readonly was?: any[]
+  /** Set for a prop of a picked element: where it lives on the page and how to write it. */
+  pick?: PickInfo
+}
+
+export interface PickInfo {
+  /** The group heading, shared by every row of one element. */
+  group: string
+  el: Element
+  /** The row name: a CSS property, a shorthand like padding-block, or text. */
+  prop: string
+  /** The CSS longhands the row sets; empty for copy text. */
+  css: string[]
+  /** The value as CSS text. */
+  text: (v: any) => string
+  selector: string
+  /** file:line:col of the JSX element, when the dev transform tagged it. */
+  src?: string
 }
 
 /** Record every literal an entry's file has held, so a hidden A/B take that matches one is not unsaved work. */
@@ -254,7 +271,8 @@ export class Store {
   }
 
   async save(ids?: string[], o: { dry?: boolean } = {}): Promise<SaveResult[]> {
-    const list = (ids ? ids.map((id) => this.entries.get(id)!).filter(Boolean) : this.dirty())
+    // picked props write through their own route
+    const list = (ids ? ids.map((id) => this.entries.get(id)!).filter(Boolean) : this.dirty()).filter((e) => !e.pick)
     const out: SaveResult[] = []
     const g = globalThis as any
     const dry = o.dry || g.__MINI_EDITOR_DRY__
@@ -332,6 +350,20 @@ export class Store {
     if (this.selected === id && this.point === point) return
     this.selected = id
     this.point = point
+    this.bump()
+  }
+
+  /** Forget entries (a picked element the person let go of), with their history. */
+  remove(ids: string[]) {
+    const gone = new Set(ids)
+    for (const id of ids) {
+      this.entries.delete(id)
+      this.idListeners.delete(id)
+    }
+    this.order = this.order.filter((id) => !gone.has(id))
+    this.past = this.past.filter((h) => !gone.has(h.id))
+    this.future = this.future.filter((h) => !gone.has(h.id))
+    if (this.selected && gone.has(this.selected)) this.selected = null
     this.bump()
   }
 

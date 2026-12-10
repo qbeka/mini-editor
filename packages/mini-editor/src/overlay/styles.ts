@@ -102,6 +102,16 @@ export const css = /* css */ `
 .icon.sm { width: 22px; height: 22px; border-radius: 6px; margin: -4px -4px -4px 0; }
 .icon.sm svg { width: 14px; height: 14px; }
 
+.icon[data-on="true"] { background: var(--accent-soft); color: var(--accent); }
+.picked .group { align-items: center; padding-top: 8px; padding-bottom: 2px; color: var(--text); }
+.picked .group .icon.sm { margin: -4px -6px -4px 0; }
+
+/* Pick mode on the page */
+.pickbox { position: fixed; left: 0; top: 0; z-index: 2147482999; pointer-events: none; border-radius: 3px; box-shadow: 0 0 0 1.5px var(--accent); }
+.pickbox[data-picking="true"] { background: var(--accent-soft); }
+.picktag { position: absolute; left: -1.5px; bottom: calc(100% + 4px); height: 20px; line-height: 20px; padding: 0 6px; border-radius: 5px; background: var(--accent); color: #fff; white-space: pre; font-size: 10.5px; }
+.pickbox[data-flip="true"] .picktag { bottom: auto; top: calc(100% + 4px); }
+
 .body { overflow-y: auto; overscroll-behavior: contain; padding: 6px 0 8px; scrollbar-width: thin; }
 .group { padding: 10px 14px 4px; color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; }
 

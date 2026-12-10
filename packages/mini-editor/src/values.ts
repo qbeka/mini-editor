@@ -160,6 +160,8 @@ export interface TuneOptions {
   max?: number
   step?: number
   label?: string
+  /** Shown after the number in its row, e.g. 'px' or 'ms'. */
+  unit?: string
 }
 
 /** Which tangent handles an anchor shows: an open path's ends only have the one that shapes a segment. */
