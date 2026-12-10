@@ -6,8 +6,8 @@ Every number here comes from a test in this repo, measured on 9 Dec 2026 (round 
 
 ```sh
 pnpm build                       # builds packages/mini-editor
-pnpm --filter @qbeka/mini-editor test   # vitest: 228 tests in 15 files
-pnpm e2e                                # playwright: 65 tests (vite, plain, r3f, next, expo, port, fresh vite, init --demo, security, tunnel, demo HMR, film, fps)
+pnpm --filter @qbeka/mini-editor test   # vitest: 235 tests in 16 files
+pnpm e2e                                # playwright: 70 tests (vite, pick, plain, r3f, next, expo, port, fresh vite, init --demo, security, tunnel, demo HMR, film, fps)
 node scripts/record-flow.mjs            # records docs/flow.mp4 and docs/flow.gif, the README loop, in a fresh temp Vite app
 node scripts/record-loop.mjs            # records docs/loop.mp4 and docs/loop.gif from the running demo
 pnpm check:name                         # the npm name is free or points at this repo
@@ -114,6 +114,9 @@ Checked by hand on 10 Dec 2026 in apps scaffolded that day, installed from the R
 | Pick saves into the rule that sets the value in a fresh create-vite react-ts app, not the `&:hover` rule nested in App.css | Alt+P on the h1, drag line-height and letter-spacing, Cmd+S | index.css `h1` rewritten, 0 console errors |
 | Pick saves in a fresh create-next-app 16.5 (Turbopack, CSS modules served from /_next/) into the top-level `.intro h1`, not its copy inside `@media` | same, font-size | page.module.css rewritten, HMR applies it, 0 console errors |
 | `init` then `clean` on create-next-app's own next.config.ts (double quotes, semicolons) | cmp | byte for byte; instrumentation-client.ts created, then removed |
+| A plain folder with an index.html and a style.css (`npm init -y`, install, `init`, `serve`) | Alt+P on a heading, drag font-size, Cmd+S | style.css rule rewritten with rem kept, index.html untouched, `clean` restores, 0 console errors |
+| A fresh create-vite React app with React Three Fiber, drei and `<mesh {...tune('scene.box', transform({ position, rotation }))}>` | drag the gizmo's Y arrow, Cmd+S | the cube follows the gizmo (it stood still before the snapshot fix), App.tsx gains only the new position, no `scale: [1, 1, 1]`; `vite build` has no editor code |
+| A fresh create-expo-app (SDK 58, blank TypeScript) on web | `init`, `expo start --web`, Alt+T, nudge a radius, Cmd+S | the panel opens in the page (it went to the native runtime before), App.tsx rewritten, 0 console errors; `expo export --platform web` has no editor code |
 | Production builds of both apps carry no editor code | grep dist and .next/static for `__MINI_EDITOR`, `data-me-src`, `mini-editor` | 0 matches |
 | The script tag on a static page with no dev server starts in pick mode, and Copy puts the prompt on the clipboard | Playwright with clipboard permission | prompt names the element, prop and old and new value, 0 console errors |
 | Saved CSS rules, CSS modules from Vite, Turbopack and webpack, `@media` copies, units, JSX style props and copy text | packages/mini-editor/test/style.test.ts, pick.test.ts | pass |
