@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <title>stage</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+      body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .win { position: absolute; left: 40px; top: 36px; right: 40px; bottom: 36px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 24px 60px -20px rgba(0, 0, 0, 0.18); transition: opacity 260ms ease, transform 260ms ease; }
+      .bar { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-size: 13px; }
+      .dots { display: flex; gap: 7px; margin-right: 10px; }
+      .dots i { width: 11px; height: 11px; border-radius: 50%; background: currentColor; opacity: 0.22; }
+      .term { background: #121212; color: #e6e6e6; }
+      .term .bar { color: #8a8a8a; }
+      .term pre { margin: 0; padding: 18px 26px; font: 17px/1.65 "Geist Mono", "SF Mono", ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+      .term .ps { color: #6f6f6f; }
+      .term .out { color: #9a9a9a; }
+      .term .caret { display: inline-block; width: 9px; height: 19px; vertical-align: -3px; background: #e6e6e6; }
+      .web { background: #fff; opacity: 0; transform: scale(0.985); }
+      .web .bar { background: #f6f6f6; color: #6a6a6a; border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+      .web .url { flex: 1; max-width: 420px; margin: 0 auto; height: 26px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.07); display: flex; align-items: center; justify-content: center; font-size: 13px; color: #555; }
+      .web iframe:focus { outline: none; }
+      .web iframe { display: block; width: 100%; height: calc(100% - 41px); border: 0; }
+      body[data-show="web"] .term { opacity: 0; transform: scale(0.985); }
+      body[data-show="web"] .web { opacity: 1; transform: none; }
+      .cursor { position: fixed; left: 0; top: 0; width: 24px; height: 24px; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 200ms; }
+      .cursor svg { display: block; transform-origin: 3px 2px; transition: transform 90ms ease-out; }
+      .cursor[data-down="true"] svg { transform: scale(0.86); }
+      .key { position: fixed; left: 50%; top: 96px; z-index: 11; transform: translate(-50%, 6px); opacity: 0; display: flex; gap: 6px; transition: opacity 160ms ease, transform 160ms ease; }
+      .key[data-on="true"] { opacity: 1; transform: translate(-50%, 0); }
+      .key kbd { min-width: 44px; height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 10px; background: #111; color: #fff; display: grid; place-items: center; font: 600 20px/1 ui-sans-serif, system-ui, sans-serif; box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.4); }
+    </style>
+  </head>
+  <body data-show="term">
+    <div class="win term"><div class="bar"><span class="dots"><i></i><i></i><i></i></span>field-notes</div><pre id="pre"></pre></div>
+    <div class="win web"><div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="url" id="url"></span></div><iframe id="app" title="app"></iframe></div>
+    <div class="cursor" id="cur"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 2.5v16.2l4.3-4.1 2.7 6.2 2.7-1.2-2.7-6.1h6z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+    <div class="key" id="key"></div>
+    <script>
+      const pre = document.getElementById('pre')
+      const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
+      let lines = []
+      let typing = ''
+      const paint = () => {
+        pre.innerHTML = lines.join('\n') + (lines.length ? '\n' : '') + '<span class="ps">~/field-notes $</span> ' + esc(typing) + '<span class="caret"></span>'
+      }
+      paint()
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+      window.stage = {
+        async type(cmd, ms) {
+          for (let i = 1; i <= cmd.length; i++) {
+            typing = cmd.slice(0, i)
+            paint()
+            await wait(ms / cmd.length)
+          }
+          await wait(160)
+          lines.push('<span class="ps">~/field-notes $</span> ' + esc(cmd))
+          typing = ''
+          paint()
+        },
+        print(out) {
+          for (const l of out) lines.push('<span class="out">' + esc(l) + '</span>')
+          paint()
+        },
+        web(src, label) {
+          document.getElementById('url').textContent = label
+          const f = document.getElementById('app')
+          f.src = src
+          return new Promise((r) => (f.onload = r))
+        },
+        show(which) {
+          document.body.dataset.show = which
+          if (which === 'term') document.getElementById('cur').style.opacity = '0'
+        },
+        cursor(x, y, down) {
+          const c = document.getElementById('cur')
+          c.style.opacity = '1'
+          c.style.transform = `translate3d(${x - 3}px, ${y - 2}px, 0)`
+          c.dataset.down = String(!!down)
+        },
+        key(labels) {
+          const k = document.getElementById('key')
+          if (!labels) return (k.dataset.on = 'false')
+          k.innerHTML = labels.map((l) => '<kbd>' + l + '</kbd>').join('')
+          k.dataset.on = 'true'
+        },
+      }
+    </script>
+  </body>
+</html>

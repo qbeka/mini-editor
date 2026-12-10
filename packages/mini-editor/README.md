@@ -1,6 +1,6 @@
 # mini-editor
 
-<a href="https://github.com/qbeka/mini-editor/blob/main/docs/loop.mp4"><img src="https://raw.githubusercontent.com/qbeka/mini-editor/main/docs/loop.gif" alt="Dragging a path in the live scene, saving, and the literal changing in source" width="800"></a>
+<a href="https://github.com/qbeka/mini-editor/blob/main/docs/flow.mp4"><img src="https://raw.githubusercontent.com/qbeka/mini-editor/main/docs/flow.gif" alt="Installing mini-editor in a Vite app, picking the title with Alt+P, tuning its font size and letter spacing, and Cmd+S writing them into style.css" width="800"></a>
 
 ## Give it to your agent
 
