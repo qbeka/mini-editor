@@ -763,10 +763,13 @@ export function PathEditor(p: EditorProps) {
               if (!d) return
               e.preventDefault()
               e.stopPropagation()
-              const i = clamp(sel + d, 0, pts.length - 1)
+              // the store, not this render: the panel re-renders a frame later
+              const now = p.store.selected === p.entry.id ? p.store.point : sel
+              const i = clamp(now + d, 0, pts.length - 1)
               const host = e.currentTarget as HTMLElement
               p.store.select(p.entry.id, i)
-              requestAnimationFrame(() => host.querySelector<HTMLElement>(`[data-point="${i}"]`)?.focus())
+              // the dot is already there: focus it now, so a key pressed before the next frame steps on from it
+              host.querySelector<HTMLElement>(`[data-point="${i}"]`)?.focus()
             }}
             style={{ display: 'flex', alignItems: 'center', flex: 1, flexWrap: 'wrap', gap: 0 }}>
             {pts.map((_, i) => (
