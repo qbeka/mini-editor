@@ -83,7 +83,7 @@ export function lanAddress() {
 }
 
 const PANEL_HTML = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>mini-editor</title><link rel="icon" href="data:,">
-<style>html,body{margin:0;height:100%;background:#f6f5f1;font:13px Inter,system-ui,sans-serif;color:#74726c}body{display:grid;place-items:center}</style></head>
+<style>html,body{margin:0;height:100%;background:#fff;font:13px Inter,system-ui,sans-serif;color:#6e6e6e}body{display:grid;place-items:center}</style></head>
 <body><div id="empty">Waiting for an app</div><script type="module" src="${PREFIX}/panel.js"></script></body></html>`
 
 export function startSidecar(o: SidecarOptions): Promise<Sidecar> {

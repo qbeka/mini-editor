@@ -21,6 +21,6 @@ export function useCard() {
     spring: tune('card.spring', spring({ stiffness: 1000, damping: 120 })),
     ease: tune('card.ease', bezier(0, 0, 1, 1)),
     radius: tune('card.radius', 4, { min: 0, max: 32, step: 1 }),
-    tint: tune('card.tint', '#e9e7e1'),
+    tint: tune('card.tint', '#ececec'),
   }
 }

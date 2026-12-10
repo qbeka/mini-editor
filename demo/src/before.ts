@@ -13,6 +13,6 @@ export const BEFORE = {
     spring: spring({ stiffness: 1000, damping: 120 }),
     ease: bezier(0, 0, 1, 1),
     radius: 4,
-    tint: '#e9e7e1',
+    tint: '#ececec',
   },
 }
