@@ -11,3 +11,4 @@ playwright-report
 examples/expo/dist
 *.tsbuildinfo
 examples/vite-react/.bundle-test
+next-env.d.ts
