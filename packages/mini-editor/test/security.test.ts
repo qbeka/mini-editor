@@ -24,6 +24,7 @@ export const e = tune('card.ease', bezier(0.16, 1, 0.3, 1))
 export const tint = tune('card.tint', '#f4f1ea')
 export const bg = tune('card.bg', 'linear-gradient(90deg, #fff, #000)')
 export const label = tune('card.label', 'Hello')
+export const sh = tune('card.shadow', '0 8px 24px rgba(0, 0, 0, 0.12)')
 export const off = tune('card.offset', [0, 1])
 export const p2 = tune('card.path', path([[0, 0], [10, 20, 4, 0], [30, 5]]))
 export const p3 = tune('scene.path', path([[0, 0, 0], [1, 2, 3, 0.5, 0, 0]]))
@@ -231,6 +232,8 @@ describe('value shapes', () => {
     ['card.tint', 'color', 'url(javascript:1)', /needs a colour/],
     ['card.bg', 'gradient', 'linear-gradient(90deg, #fff, #000); } body { x: y', /CSS gradient/],
     ['card.label', 'string', '</script><script>alert(1)</script>', /plain text/],
+    ['card.shadow', 'shadow', '0 8px 24px red; } body { x: y', /box-shadow/],
+    ['card.shadow', 'shadow', 'url(x) 0 0', /box-shadow/],
     ['card.offset', 'vec2', [1, 2, 3], /2 finite numbers/],
     ['card.path', 'path', [[0, 0], [1, 2, 3, 4, 5]], /2, 3, 4 or 6 finite numbers/],
     ['card.path', 'path', [[0, 0, 0], [1, 1, 1]], /in 2D/],
@@ -261,6 +264,7 @@ describe('value shapes', () => {
       ['card.tint', 'color', 'oklch(0.7 0.1 30)'],
       ['card.bg', 'gradient', 'radial-gradient(circle at 50% 50%, #fff 0%, rgb(0 0 0 / 50%) 100%)'],
       ['card.label', 'string', `it's "fine"`],
+      ['card.shadow', 'shadow', '0 12px 32px rgba(0, 0, 0, 0.2), inset 0 0 0 1px #eee'],
       ['card.offset', 'vec2', [3, 4]],
       ['card.path', 'path', [[0, 0, 1, 1], [10, 20], [30, 5, -2, 0]]],
       ['scene.path', 'path', [[0, 0, 0, 1, 0, 0], [1, 2, 3, 0.5, 0, 0], [4, 0, 1]]],
@@ -277,6 +281,7 @@ describe('value shapes', () => {
     expect(out).toContain(`spring({ stiffness: 420, damping: 26 })`)
     expect(out).toContain(`path([[0, 0, 0, 1, 0, 0], [1, 2, 3, 0.5, 0, 0], [4, 0, 1]])`)
     expect(out).toContain(`tune('card.label', 'it\\'s "fine"')`)
+    expect(out).toContain(`tune('card.shadow', '0 12px 32px rgba(0, 0, 0, 0.2), inset 0 0 0 1px #eee')`)
     expect(out).not.toContain('undefined')
   })
 })

@@ -1,15 +1,16 @@
 // Shape checks for a save. A value has to look like the literal it replaces (same kind, finite numbers,
 // the same keys and lengths) before anything is written. Messages are one line, for the overlay toast.
 import { isColorString, isGradientString, kindOf, type Kind } from '../kinds'
+import { isShadowString } from '../shadow'
 import * as values from '../values'
 import { evaluate, unwrap, UNKNOWN, type Node } from './ast'
 import { findCall, RewriteError } from './rewrite'
 
-const KINDS = new Set<Kind>(['number', 'boolean', 'string', 'color', 'gradient', 'vec2', 'vec3', 'path', 'spring', 'bezier', 'box', 'transform', 'camera', 'uniforms', 'json'])
+const KINDS = new Set<Kind>(['number', 'boolean', 'string', 'color', 'gradient', 'shadow', 'vec2', 'vec3', 'path', 'spring', 'bezier', 'box', 'transform', 'camera', 'uniforms', 'json'])
 const HELPER_FNS: Record<string, (...a: any[]) => any> = {
   spring: values.spring, bezier: values.bezier, path: values.path, box: values.box, transform: values.transform, camera: values.camera, uniforms: values.uniforms,
 }
-const TEXT = new Set<Kind>(['string', 'color', 'gradient'])
+const TEXT = new Set<Kind>(['string', 'color', 'gradient', 'shadow'])
 const BOX_KEYS = ['width', 'height', 'padding', 'borderRadius', 'gap', 'margin', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight', 'top', 'left', 'right', 'bottom', 'inset']
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 // Colour and gradient text: CSS functions, numbers, units and names. No quotes, braces, semicolons or angle brackets.
@@ -73,6 +74,9 @@ export function checkValue(id: string, kind: Kind, value: any, cur: any = UNKNOW
       return
     case 'gradient':
       if (typeof value !== 'string' || value.length > 4000 || !CSS_TEXT.test(value) || !isGradientString(value)) fail(`${q} needs a CSS gradient like linear-gradient(90deg, #fff, #000).`)
+      return
+    case 'shadow':
+      if (typeof value !== 'string' || value.length > 2000 || !CSS_TEXT.test(value) || !isShadowString(value)) fail(`${q} needs a box-shadow like 0 8px 24px rgba(0, 0, 0, 0.12).`)
       return
     case 'vec2':
     case 'vec3': {

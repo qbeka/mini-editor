@@ -1,8 +1,9 @@
 // Kind inference and value plumbing. Shared by the dev runtime, the overlay and the save server.
 import { KIND, bezier, box, camera, path, spring, transform, uniforms } from './values'
+import { isShadowString } from './shadow'
 
 export type Kind =
-  | 'number' | 'boolean' | 'string' | 'color' | 'gradient' | 'vec2' | 'vec3'
+  | 'number' | 'boolean' | 'string' | 'color' | 'gradient' | 'shadow' | 'vec2' | 'vec3'
   | 'path' | 'spring' | 'bezier' | 'box' | 'transform' | 'camera' | 'uniforms' | 'json'
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -16,7 +17,7 @@ export function kindOf(v: unknown): Kind {
   if (v && typeof v === 'object' && (v as any)[KIND]) return (v as any)[KIND]
   if (isNum(v)) return 'number'
   if (typeof v === 'boolean') return 'boolean'
-  if (typeof v === 'string') return isGradientString(v) ? 'gradient' : isColorString(v) ? 'color' : 'string'
+  if (typeof v === 'string') return isGradientString(v) ? 'gradient' : isColorString(v) ? 'color' : isShadowString(v) ? 'shadow' : 'string'
   if (isVec(v, 2)) return 'vec2'
   if (isVec(v, 3)) return 'vec3'
   if (Array.isArray(v) && v.length >= 2 && v.every((p) => isVec(p))) return 'path'
