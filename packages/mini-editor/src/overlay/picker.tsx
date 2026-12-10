@@ -74,6 +74,8 @@ export function Picker(p: { picking: boolean; show: Element | null; onPick: (el:
         b.style.height = `${r.height}px`
         if (tag.current) tag.current.textContent = `${labelOf(target)}  ${Math.round(r.width)}×${Math.round(r.height)}`
         b.dataset.flip = String(r.top < 26)
+        // a full-page stage or canvas: an outline only, a fill would tint the whole page
+        b.dataset.big = String(r.width * r.height > innerWidth * innerHeight * 0.6)
       }
       raf = requestAnimationFrame(place)
     }

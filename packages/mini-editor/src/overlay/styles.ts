@@ -108,7 +108,8 @@ export const css = /* css */ `
 
 /* Pick mode on the page */
 .pickbox { position: fixed; left: 0; top: 0; z-index: 2147482999; pointer-events: none; border-radius: 3px; box-shadow: 0 0 0 1.5px var(--accent); }
-.pickbox[data-picking="true"] { background: var(--accent-soft); }
+.pickbox[data-picking="true"]:not([data-big="true"]) { background: var(--accent-soft); }
+.pickbox[data-big="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
 .picktag { position: absolute; left: -1.5px; bottom: calc(100% + 4px); height: 20px; line-height: 20px; padding: 0 6px; border-radius: 5px; background: var(--accent); color: #fff; white-space: pre; font-size: 10.5px; }
 .pickbox[data-flip="true"] .picktag { bottom: auto; top: calc(100% + 4px); }
 
