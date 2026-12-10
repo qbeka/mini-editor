@@ -78,10 +78,18 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
   const [saving, setSaving] = useState(false)
   const [copied, setCopied] = useState(0)
   // Pick mode: click an element on the page to get its props as rows. focus is the group whose element is marked.
-  const [picking, setPicking] = useState(false)
+  // the script tag and bookmarklet start in pick mode
+  const [picking, setPicking] = useState(() => !!(globalThis as any).__MINI_EDITOR_STANDALONE__)
   const [focus, setFocus] = useState<string | null>(null)
   const pickingRef = useRef(picking)
   pickingRef.current = picking
+  // The script tag and bookmarklet have no save server: Copy takes Save's place.
+  const standalone = !!(globalThis as any).__MINI_EDITOR_STANDALONE__
+  useEffect(() => {
+    const on = () => setPicking(true)
+    addEventListener('mini-editor:pick', on)
+    return () => removeEventListener('mini-editor:pick', on)
+  }, [])
   const panel = useRef<HTMLDivElement>(null)
   const pill = useRef<HTMLButtonElement>(null)
   const vw = useViewportWidth()
@@ -155,7 +163,8 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
       }
       if (mod && e.key.toLowerCase() === 's' && store.dirty().length) {
         e.preventDefault()
-        void (store as any).__save()
+        if ((globalThis as any).__MINI_EDITOR_STANDALONE__) copyPrompt(promptFor(store.dirty()), setCopied)
+        else void (store as any).__save()
         return
       }
       // the page's own fields keep their undo; everywhere else undo is the panel's while it is open
@@ -277,7 +286,7 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
         </div>
         <div class="foot">
           <span class="status">{saving ? 'Saving' : copied ? 'Copied' : dirty.length ? `${dirty.length} change${dirty.length > 1 ? 's' : ''}` : ''}</span>
-          {dirty.length > 0 && (
+          {dirty.length > 0 && !standalone && (
             <button class="icon" onClick={() => copyPrompt(promptFor(store.dirty()), setCopied)} aria-label="Copy a prompt for your agent" title="Copy a prompt for your agent">
               <Icon.copy />
             </button>
@@ -287,9 +296,15 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
               Revert
             </button>
           )}
-          <button class="btn" disabled={!dirty.length || saving} onClick={save}>
-            Save <kbd>⌘S</kbd>
-          </button>
+          {standalone ? (
+            <button class="btn" disabled={!dirty.length} onClick={() => copyPrompt(promptFor(store.dirty()), setCopied)} title="Copy a prompt for your agent">
+              Copy <kbd>⌘S</kbd>
+            </button>
+          ) : (
+            <button class="btn" disabled={!dirty.length || saving} onClick={save}>
+              Save <kbd>⌘S</kbd>
+            </button>
+          )}
         </div>
       </div>
       {strip && (

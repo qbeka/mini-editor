@@ -49,3 +49,12 @@ describe('boot', () => {
     fs.rmSync(root, { recursive: true, force: true })
   })
 })
+
+describe('script tag', () => {
+  it('the copy jsDelivr serves from the repo is the current build', () => {
+    const built = fs.readFileSync(path.join(__dirname, '../dist/pick.js'), 'utf8')
+    const served = fs.readFileSync(path.join(__dirname, '../../../cdn/pick.js'), 'utf8')
+    expect(served === built, 'cdn/pick.js is stale: run pnpm build').toBe(true)
+    expect(built).not.toMatch(/\bimport\s*\(|^import /m)
+  })
+})

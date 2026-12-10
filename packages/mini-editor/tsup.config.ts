@@ -38,6 +38,21 @@ export default defineConfig([
     minify: true,
     dts: false,
   },
+  // One file for the script tag and bookmarklet: store, overlay and Preact, no imports
+  {
+    entry: { pick: 'src/pick-standalone.ts' },
+    format: ['iife'],
+    platform: 'browser',
+    target: 'es2020',
+    minify: true,
+    dts: false,
+    noExternal: [/.*/],
+    outExtension: () => ({ js: '.js' }),
+    esbuildOptions(o) {
+      o.jsx = 'automatic'
+      o.jsxImportSource = 'preact'
+    },
+  },
   // Node: plugins, server, CLI
   {
     entry: { vite: 'src/vite.ts', server: 'src/server/index.ts', cli: 'src/cli/index.ts', sidecar: 'src/server/sidecar.ts' },
