@@ -251,3 +251,15 @@ describe('save strip lines', () => {
     expect(calmError(undefined)).toBe('Could not save')
   })
 })
+
+describe('adapter flags', () => {
+  it('setCap re-renders the panel once, so a row opened before <TuneGizmos /> mounted switches to the scene', () => {
+    const s = new Store()
+    let renders = 0
+    s.subscribe(() => renders++)
+    s.setCap('r3f', true)
+    s.setCap('r3f', true)
+    expect(s.caps.r3f).toBe(true)
+    expect(renders).toBe(1)
+  })
+})

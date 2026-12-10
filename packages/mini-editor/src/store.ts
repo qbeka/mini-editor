@@ -335,6 +335,13 @@ export class Store {
     this.bump()
   }
 
+  /** Set an adapter flag and re-render the panel, which may already show a fallback for it. */
+  setCap(name: string, value: any) {
+    if (this.caps[name] === value) return
+    this.caps[name] = value
+    this.bump()
+  }
+
   emit(name: string, detail?: any) {
     this.events.dispatchEvent(new CustomEvent(name, { detail }))
   }

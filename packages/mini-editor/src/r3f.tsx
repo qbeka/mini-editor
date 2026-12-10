@@ -64,7 +64,7 @@ function Gizmos({ color = '#2563eb' }: { color?: string }) {
   const [, setScene] = useState(0)
   useEffect(() => {
     if (!store) return
-    store.caps.r3f = true
+    store.setCap('r3f', true)
     const on = () => setScene((n) => n + 1)
     store.events.addEventListener('scene', on)
     return () => store.events.removeEventListener('scene', on)
