@@ -31,7 +31,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fbfaf7', justifyContent: 'center', padding: 32, gap: 24 },
+  screen: { flex: 1, backgroundColor: '#fff', justifyContent: 'center', padding: 32, gap: 24 },
   h1: { fontSize: 20, fontWeight: '600', color: '#1d1c1a' },
   card: { padding: 24, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.12)' },
   title: { fontSize: 15, fontWeight: '600', color: '#1d1c1a' },
