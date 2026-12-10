@@ -7,7 +7,8 @@ import type { Change } from './stack'
 
 export const DEMO_ID = 'demo.spring'
 const MARK = '// mini-editor:demo'
-const HEAD = '// Added by `mini-editor init --demo`. `npx @qbeka/mini-editor clean` removes it.'
+const HEAD_MARK = '// Added by `mini-editor init --demo`.'
+const HEAD = `${HEAD_MARK} \`npx mini-editor clean\` removes it.`
 const DEMO_NAMES = ['mini-editor-demo.ts', 'mini-editor-demo.js', 'mini-editor-demo.tsx', 'mini-editor-demo.jsx']
 const SCRIPT_TAG = '<script type="module" src="./mini-editor-demo.js"></script>'
 const JSX_TAG = '<MiniEditorDemo />'
@@ -216,7 +217,7 @@ export function removeDemo(root: string, files: string[]): Change[] {
     const name = path.basename(f)
     if (DEMO_NAMES.includes(name)) {
       const s = fs.readFileSync(f, 'utf8')
-      if (s.includes(HEAD)) {
+      if (s.includes(HEAD_MARK)) {
         fs.unlinkSync(f)
         out.push({ file: f, note: 'removed' })
       }

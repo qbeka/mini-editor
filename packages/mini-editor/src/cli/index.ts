@@ -41,7 +41,7 @@ function install(p: Project, remove = false) {
 function agentsBody(p: Project) {
   const base = fs.readFileSync(path.join(pkgRoot, 'AGENTS.md'), 'utf8').replace(/^# mini-editor\n/, '')
   const extra = [`Stack: ${STACK_NAMES[p.stack]}${p.r3f ? ' with React Three Fiber' : ''}.`]
-  if (p.stack === 'plain') extra.push('Run `npx @qbeka/mini-editor serve` and open the printed URL; `@qbeka/mini-editor` resolves through the import map.')
+  if (p.stack === 'plain') extra.push('Run `npx mini-editor serve` and open the printed URL; `@qbeka/mini-editor` resolves through the import map.')
   return `## mini-editor\n\n${extra.join(' ')}\n${base.replace(/^## /gm, '### ')}`
 }
 
@@ -91,7 +91,7 @@ async function init() {
   for (const c of changes) log(`  ${rel(c.file)}  ${c.note}`)
   for (const n of notes) log(`  ${n}`)
   if (p.r3f) log('  Render <TuneGizmos /> from "@qbeka/mini-editor/r3f" inside your <Canvas> for in-scene gizmos.')
-  log(p.stack === 'plain' ? '\nRun: npx @qbeka/mini-editor serve' : p.stack === 'expo' ? '\nStart Expo, then open http://localhost:5199 on this machine.' : '\nStart your dev server and press Alt+T.')
+  log(p.stack === 'plain' ? '\nRun: npx mini-editor serve' : p.stack === 'expo' ? '\nStart Expo, then open http://localhost:5199 on this machine.' : '\nStart your dev server and press Alt+T.')
 }
 
 function clean() {

@@ -103,7 +103,7 @@ async function find(endpoint: string, rootId?: string): Promise<string> {
   const port = portOf(endpoint)
   if (port === null) {
     // Same origin (Vite, serve): there is nothing to scan.
-    throw new SaveError(first.state === 'other' ? 'This dev server has no save endpoint. Run npx @qbeka/mini-editor init.' : 'Save server not reachable. Is the dev server running?', first.state === 'other' ? 'foreign' : 'unreachable')
+    throw new SaveError(first.state === 'other' ? 'This dev server has no save endpoint. Run npx mini-editor init.' : 'Save server not reachable. Is the dev server running?', first.state === 'other' ? 'foreign' : 'unreachable')
   }
   // The sidecar moves up one port at a time while ports are taken, so walk up until a port is free.
   for (let p = port + 1; p <= port + SCAN; p++) {

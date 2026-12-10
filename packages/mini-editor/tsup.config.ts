@@ -1,3 +1,4 @@
+import { copyFileSync } from 'node:fs'
 import { defineConfig } from 'tsup'
 
 const browserExternal = ['react', 'react-dom', 'three', /^three\//, '@react-three/fiber', '@qbeka/mini-editor']
@@ -48,6 +49,8 @@ export default defineConfig([
     dts: false,
     noExternal: [/.*/],
     outExtension: () => ({ js: '.js' }),
+    // jsDelivr serves the script tag from the repo
+    onSuccess: async () => copyFileSync('dist/pick.js', '../../cdn/pick.js'),
     esbuildOptions(o) {
       o.jsx = 'automatic'
       o.jsxImportSource = 'preact'
