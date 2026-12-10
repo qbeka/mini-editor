@@ -28,6 +28,10 @@ const STACK_NAMES = { next: 'Next.js', vite: 'Vite', expo: 'Expo / React Native'
 
 function install(p: Project, remove = false) {
   if (flag('no-install') || !p.pkg) return
+  // installed already (from npm or a local tarball): adding it again would ask the registry
+  const has = '@qbeka/mini-editor' in { ...p.pkg.dependencies, ...p.pkg.devDependencies }
+  if (!remove && has) return
+  if (remove && !has) return
   const verb = { pnpm: remove ? 'remove' : 'add -D', yarn: remove ? 'remove' : 'add -D', bun: remove ? 'remove' : 'add -d', npm: remove ? 'uninstall' : 'install -D' }[p.pm]
   const c = `${p.pm} ${verb} @qbeka/mini-editor`
   log(`  ${c}`)
