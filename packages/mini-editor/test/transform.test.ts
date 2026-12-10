@@ -143,3 +143,32 @@ describe('kinds and helpers', () => {
     expect(samplePath(p, 1).point.map((v) => +v.toFixed(6))).toEqual([3, 0, 1])
   })
 })
+
+describe('source tags for Pick', () => {
+  const o = { root: '/p', react: true }
+  it('tags DOM elements in JSX with file:line:col, and nothing else', () => {
+    const src = `export function Card() {\n  return (\n    <div className="card">\n      <Title />\n      <mesh position={[0, 1, 0]} />\n      <svg><path d="M0 0" /></svg>\n    </div>\n  )\n}\n`
+    const out = devTransform(src, '/p/src/Card.tsx', o)!.code
+    expect(out).toContain(`<div data-me-src="src/Card.tsx:3:5" className="card">`)
+    expect(out).toContain(`<svg data-me-src="src/Card.tsx:6:7"><path data-me-src="src/Card.tsx:6:12" d="M0 0" />`)
+    expect(out).toContain('<Title />')
+    expect(out).toContain('<mesh position')
+  })
+  it('leaves R3F lines and paths alone in a scene file', () => {
+    const src = `import { Canvas } from '@react-three/fiber'\nexport const A = () => <div><Canvas><line /><path /></Canvas></div>\n`
+    const out = devTransform(src, '/p/a.tsx', o)!.code
+    expect(out).toContain('<line /><path />')
+    expect(out).toContain('<div data-me-src')
+  })
+  it('leaves plain .ts files, React Native and files without JSX alone', () => {
+    expect(devTransform(`export const a = 1 < 2`, '/p/a.ts', o)).toBeNull()
+    expect(devTransform(`export const A = () => <div />`, '/p/a.tsx', { ...o, tags: false })).toBeNull()
+    expect(devTransform(`export const A = () => null`, '/p/a.tsx', o)).toBeNull()
+  })
+  it('tags and hooks together in one file', () => {
+    const src = `import { tune } from '@qbeka/mini-editor'\nexport function A() {\n  const r = tune('a.r', 4)\n  return <div style={{ borderRadius: r }} />\n}\n`
+    const out = devTransform(src, '/p/a.tsx', o)!.code
+    expect(out).toContain(`<div data-me-src="a.tsx:4:10" style`)
+    expect(out).toContain(`__useTune('a.r', 4, undefined, "a.tsx:3")`)
+  })
+})

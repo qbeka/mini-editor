@@ -1,6 +1,6 @@
 // Build-time transforms shared by the Vite plugin, the Next loader and the Babel plugin.
 import MagicString from 'magic-string'
-import { isMarkup, scan, type Node, type TuneCall } from './ast'
+import { isMarkup, parseBlock, scan, walk, type Node, type TuneCall } from './ast'
 import { rootId } from './guard'
 
 interface Edit { start: number; end: number; text: string }
@@ -79,16 +79,48 @@ export interface DevTransformOptions {
   /** Metro devices mode only: a phone on the LAN cannot read the token from /ping, so the bundle carries it. */
   token?: string
   react?: boolean
+  /** Tag HTML and SVG elements in JSX with where they are written (data-me-src), for Pick. Off for React Native. */
+  tags?: boolean
+}
+
+// Elements that reach the DOM. R3F's lowercase elements (mesh, group) are not here: they must not get the attribute.
+const HOST = new Set(
+  ('a abbr address article aside audio b blockquote body button canvas caption code dd details dialog div dl dt em fieldset figcaption figure footer ' +
+    'form h1 h2 h3 h4 h5 h6 header hr i iframe img input label legend li main mark menu nav ol optgroup option output p picture pre progress q ' +
+    's section select small span strong sub summary sup table tbody td textarea tfoot th thead time tr u ul video ' +
+    'svg path circle rect g line polyline polygon ellipse text tspan defs use mask clipPath linearGradient radialGradient stop').split(' '),
+)
+
+/** Dev: the JSX elements that become DOM nodes, tagged with file:line:col so a picked element knows its source. */
+export function sourceTags(code: string, file: string, rel: string): Edit[] {
+  if (!/\.[jt]sx$/.test(file) || !/<[a-z]/.test(code) || /["\\]/.test(rel)) return []
+  let ast: Node
+  try {
+    ast = parseBlock(code, file)
+  } catch {
+    return []
+  }
+  // three.js has Line, Path and Audio too: in a scene file those are R3F objects, which must not get the attribute
+  const scene = /from\s+['"](three|@react-three\/[\w-]+)['"]/.test(code)
+  const edits: Edit[] = []
+  walk(ast, (n) => {
+    if (n.type !== 'JSXOpeningElement' || n.name.type !== 'JSXIdentifier' || !HOST.has(n.name.name) || !n.loc) return
+    if (scene && (n.name.name === 'line' || n.name.name === 'path' || n.name.name === 'audio')) return
+    if (n.attributes.some((a: Node) => a.type === 'JSXAttribute' && a.name?.name === 'data-me-src')) return
+    edits.push({ start: n.name.end, end: n.name.end, text: ` data-me-src="${rel.split('\\').join('/')}:${n.loc.start.line}:${n.loc.start.column + 1}"` })
+  })
+  return edits
 }
 
 /** Development: add the call site as a hint, and turn component-level calls into a hook. */
 export function devTransform(code: string, file: string, o: DevTransformOptions): Transformed | null {
-  if (!mightHaveTune(code) || isMarkup(file)) return null
-  const s = scan(code, file)
-  if (!s.calls.length) return null
   const rel = file.startsWith(o.root) ? file.slice(o.root.length).replace(/^[/\\]/, '') : file
+  const tags = o.tags === false || isMarkup(file) ? [] : sourceTags(code, file, rel)
+  if (!mightHaveTune(code) || isMarkup(file)) return tags.length ? applyEdits(code, tags, file) : null
+  const s = scan(code, file)
+  if (!s.calls.length) return tags.length ? applyEdits(code, tags, file) : null
   const react = o.react ?? (/\.[jt]sx$/.test(file) || /from\s+['"]react['"]/.test(code))
-  const edits: Edit[] = []
+  const edits: Edit[] = [...tags]
   let usesHook = false
   for (const c of s.calls) {
     const args = c.node.arguments

@@ -20,8 +20,9 @@ type NextConfigInput<T> = T | ((phase: string, ctx: any) => T | Promise<T>)
 
 const EXTS = ['js', 'jsx', 'ts', 'tsx', 'mjs', 'mts']
 const DEV_PHASE = 'phase-development-server'
-// Only files that mention tune( go through the loader.
+// Only files that mention tune( go through the loader; in dev also JSX, which gets source tags for Pick.
 const CONTENT = /\btune\s*\(/
+const DEV_CONTENT = /\btune\s*\(|<[a-z]/
 // This package itself (dist/ in a workspace resolves outside node_modules).
 const PKG_DIR = path.resolve(__dirname, '..') + path.sep
 
@@ -43,7 +44,7 @@ export function applyMiniEditor<T extends Record<string, any>>(config: T, o: Min
   const options = { root, dev, endpoint }
   // Hooks only in the browser graph: server components cannot call them, SSR renders the literal.
   const rule = (hooks: boolean) => ({
-    condition: { all: [hooks ? 'browser' : { not: 'browser' }, { not: 'foreign' }, { content: CONTENT }] },
+    condition: { all: [hooks ? 'browser' : { not: 'browser' }, { not: 'foreign' }, { content: dev ? DEV_CONTENT : CONTENT }] },
     loaders: [{ loader, options: { ...options, hooks } }],
   })
   const rules: Record<string, any> = {}

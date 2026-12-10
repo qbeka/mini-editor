@@ -18,7 +18,7 @@ export function transform(args: { src: string; filename: string; options: { dev?
   let code = src
   if (!filename.includes('node_modules')) {
     const root = options.projectRoot ?? process.env.MINI_EDITOR_ROOT ?? process.cwd()
-    const out = options.dev ? devTransform(src, filename, { root, endpoint: process.env.MINI_EDITOR_ENDPOINT, token: process.env.MINI_EDITOR_TOKEN, react: true }) : strip(src, filename)
+    const out = options.dev ? devTransform(src, filename, { root, endpoint: process.env.MINI_EDITOR_ENDPOINT, token: process.env.MINI_EDITOR_TOKEN, react: true, tags: false }) : strip(src, filename)
     if (out) code = out.code
   }
   return upstream().transform({ ...args, src: code })
