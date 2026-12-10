@@ -9,7 +9,6 @@ pnpm build                       # builds packages/mini-editor
 pnpm --filter @qbeka/mini-editor test   # vitest: 235 tests in 16 files
 pnpm e2e                                # playwright: 70 tests (vite, pick, plain, r3f, next, expo, port, fresh vite, init --demo, security, tunnel, demo HMR, film, fps)
 node scripts/record-flow.mjs            # records docs/flow.mp4 and docs/flow.gif, the README loop, in a fresh temp Vite app
-node scripts/record-loop.mjs            # records docs/loop.mp4 and docs/loop.gif from the running demo
 pnpm check:name                         # the npm name is free or points at this repo
 ```
 
@@ -127,7 +126,6 @@ Checked by hand on 10 Dec 2026 in apps scaffolded that day, installed from the R
 | --- | --- | --- |
 | `/demo/?film=1` at 1920x1080: the clock waits for the first drawn frame (frame 0 is the posters), 6.7 s of scene edit (six anchors and a tangent handle), Save shown as an end card of real source (one row per point, changed numbers underlined, no wrapping), a 2.5 s before/after split that keeps moving, `window.__filmDone` at 15.0 s | tests/film.spec.ts | pass: scene edit over 6 s, 8 whole unwrapped end-card rows, split under 2.7 s, frames differ in the hold, 0 console errors |
 | README loop: npm i, init and dev in a terminal, then Alt+P, pick the title, tune font size and letter spacing, Cmd+S, and grep showing the saved line; every output is real, from a fresh temp copy of scripts/flow/app | scripts/record-flow.mjs | docs/flow.mp4 0.37 MB, docs/flow.gif 1.0 MB (15 fps, 800 px), 20.8 s, saved `font-size: 40px; letter-spacing: -0.028em` in style.css, 0 console errors, mean pixel difference first vs last frame 0.27 of 255 |
-| Demo film loop: the film plus a 5 s compare sweep, 20 s at 30 fps, the last 0.6 s crossfading into the first frame | scripts/record-loop.mjs | docs/loop.mp4 4.3 MB (H.264), docs/loop.gif 2.5 MB (the film alone, same crossfade, 8 fps, 480 px). Mean pixel difference first vs last frame: 3.8 (mp4), 3.0 (gif) of 255. The GIF links to the mp4's GitHub page, which plays it |
 | A hand edit of tuned.ts while the demo is open (the AGENTS.md workflow) | tests/demo-hmr.spec.ts | adopted in under 5 s on / and /demo/, 30 frames in under 2 s straight after, no second-root error: one React root per page is reused across HMR |
 | The /demo/ code card never wraps mid-tuple | tests/demo-hmr.spec.ts | every line one row high; long lines run under a fade |
 | The "after" values in demo/src/tuned.ts were written by the tool's own Save, including the tangent handle on point 5 (pulled in scene mode) | dogfooded through the overlay | file diff vs demo/src/code/tuned.before.ts.txt |

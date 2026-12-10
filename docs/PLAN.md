@@ -98,7 +98,7 @@ const g    = tune('hero.fade', 'linear-gradient(in oklab 90deg, #f6d5c8, #c9d8f0
 - An open path's first and last anchors show only the handle that shapes a segment (`handleSigns`).
 - Camera rows show a small orbit picture of the frustum, eye and target; the eye and target drag across the ground.
 - The film clock waits for the first drawn frame, so frame 0 is the hero. 6.7 s of the 15 s is the scene edit, the split holds 2.5 s.
-- The README leads with a 20 s loop (film plus a compare sweep) recorded by `scripts/record-loop.mjs`, referenced by absolute raw.githubusercontent URLs so it also renders on npm.
+- The README leads with docs/flow.gif (install, Alt+P, pick, tune, Save writes to source), recorded by `scripts/record-flow.mjs`.
 
 ## Round 4 (review r3)
 - Number fields: a click types, a drag scrubs past 3 px, a label double-click resets, Cmd/Ctrl+Z works whenever the panel is open.
