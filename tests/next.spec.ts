@@ -6,8 +6,8 @@ import { lanIp, ROOT, run, scan, start, tcpOpen, waitFor, walk, type Proc } from
 
 const APP = path.join(ROOT, 'examples/next')
 const CARD = path.join(APP, 'app/card.tsx')
-const PORT = 3010
-const SIDECAR = '5299' // 5199 can be taken by other local servers
+const PORT = 47010
+const SIDECAR = '47299' // 5199 can be taken by other local servers
 const URL = `http://localhost:${PORT}/`
 
 test.describe.configure({ mode: 'serial' })

@@ -8,8 +8,8 @@ import { ROOT, start, waitFor, type Proc } from './helpers'
 
 const APP = path.join(ROOT, 'examples/next')
 const CARD = path.join(APP, 'app/card.tsx')
-const PORT = 3011
-const TAKEN = 5297 // a stand-in for another dev server on the configured port
+const PORT = 47011
+const TAKEN = 47297 // a stand-in for another dev server on the configured port
 const URL = `http://localhost:${PORT}/`
 
 test.describe.configure({ mode: 'serial' })

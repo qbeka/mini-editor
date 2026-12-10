@@ -53,9 +53,9 @@ test.describe('next', () => {
   })
 
   test('the badge renders, the panel opens on it, Save writes the demo file', async ({ page }) => {
-    server = start('pnpm', ['exec', 'next', 'dev', '--port', '3012'], { cwd: APP, env: { MINI_EDITOR_PORT: '3013' } })
-    await waitFor('http://localhost:3012/', 120_000, server)
-    const errors = await opensOnDemo(page, 'http://localhost:3012/')
+    server = start('pnpm', ['exec', 'next', 'dev', '--port', '47012'], { cwd: APP, env: { MINI_EDITOR_PORT: '47013' } })
+    await waitFor('http://localhost:47012/', 120_000, server)
+    const errors = await opensOnDemo(page, 'http://localhost:47012/')
     await expect.poll(() => fs.readFileSync(path.join(APP, 'app/mini-editor-demo.tsx'), 'utf8'), { timeout: 10_000 }).toContain(`tune('demo.radius', 6, { min: 0, max: 28 })`)
     expect(errors).toEqual([])
     await server.stop()
@@ -86,9 +86,9 @@ test.describe('plain', () => {
   })
 
   test('serve: the badge renders, the panel opens on it, Save writes the demo file; clean restores the page', async ({ page }) => {
-    server = start('node', [CLI, 'serve', '.', '--port', '3014'], { cwd: APP })
-    await waitFor('http://localhost:3014/', 20_000, server)
-    const errors = await opensOnDemo(page, 'http://localhost:3014/')
+    server = start('node', [CLI, 'serve', '.', '--port', '47014'], { cwd: APP })
+    await waitFor('http://localhost:47014/', 20_000, server)
+    const errors = await opensOnDemo(page, 'http://localhost:47014/')
     await expect.poll(() => fs.readFileSync(path.join(APP, 'mini-editor-demo.js'), 'utf8'), { timeout: 10_000 }).toContain(`tune('demo.radius', 6, { min: 0, max: 28 })`)
     expect(errors).toEqual([])
     await server.stop()

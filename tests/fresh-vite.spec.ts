@@ -9,8 +9,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { ROOT, run, scan, start, waitFor, walk, type Proc } from './helpers'
 
 const PKG = path.join(ROOT, 'packages/mini-editor')
-const PORT = 5195
-const PREVIEW = 5196
+const PORT = 47195
+const PREVIEW = 47196
 const URL = `http://localhost:${PORT}/`
 
 test.describe.configure({ mode: 'serial' })

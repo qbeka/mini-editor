@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test'
 import { ROOT } from './helpers'
 
 const DIST = path.join(ROOT, 'packages/mini-editor/dist')
-const PORT = 5298
+const PORT = 47298
 const PANEL = `http://localhost:${PORT}/`
 const WORK = path.join(ROOT, 'test-results/expo-remote-root')
 const APP = path.join(WORK, 'App.tsx')

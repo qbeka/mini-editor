@@ -7,7 +7,7 @@ import { ROOT, start, waitFor, type Proc } from './helpers'
 
 const DIR = path.join(ROOT, 'examples/plain')
 const FILE = path.join(DIR, 'index.html')
-const PORT = 5191
+const PORT = 47191
 const URL = `http://localhost:${PORT}/`
 
 let server: Proc

@@ -6,7 +6,7 @@ import { ROOT, start, waitFor, type Proc } from './helpers'
 
 const APP = path.join(ROOT, 'examples/vite-react')
 const FILE = path.join(APP, 'src/App.tsx')
-const PORT = 5190
+const PORT = 47190
 const URL = `http://localhost:${PORT}/`
 const fmt = (v: number) => String(Number(v.toFixed(4)))
 const SHOTS = process.env.ME_SHOTS ?? path.join(ROOT, 'test-results/shots')

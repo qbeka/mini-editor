@@ -10,7 +10,7 @@ import { CHROME, ROOT, start, waitFor, type Proc } from './helpers'
 
 const PKG = path.join(ROOT, 'packages/mini-editor')
 const VITE = path.join(PKG, 'node_modules/vite/bin/vite.js')
-const PORT = 5194
+const PORT = 47194
 const TUNNEL = `demo-abc.trycloudflare.com`
 const WORK = path.join(ROOT, 'test-results/tunnel-root')
 const MAIN = path.join(WORK, 'main.ts')

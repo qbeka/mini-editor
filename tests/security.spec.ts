@@ -8,10 +8,10 @@ import { expect, test } from '@playwright/test'
 import { CHROME, lanIp, ROOT, tcpOpen } from './helpers'
 
 const DIST = path.join(ROOT, 'packages/mini-editor/dist')
-const SIDECAR = 3018
-const SERVE = 3016
-const EVIL = 3019 // the attacker's page, also played as "another local dev server" on localhost
-const APP = 3017 // the app the sidecar is pinned to (Next on 3000 in real life)
+const SIDECAR = 47018
+const SERVE = 47016
+const EVIL = 47019 // the attacker's page, also played as "another local dev server" on localhost
+const APP = 47017 // the app the sidecar is pinned to (Next on 3000 in real life)
 const WORK = path.join(ROOT, 'test-results/security-root')
 const CARD = path.join(WORK, 'card.tsx')
 const PAGE = path.join(WORK, 'index.html')

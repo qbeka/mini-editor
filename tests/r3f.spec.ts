@@ -6,7 +6,7 @@ import { ROOT, start, waitFor, type Proc } from './helpers'
 
 const APP = path.join(ROOT, 'examples/r3f')
 const FILE = path.join(APP, 'src/App.tsx')
-const PORT = 5192
+const PORT = 47192
 const URL = `http://localhost:${PORT}/`
 const W = 1280, H = 800
 
