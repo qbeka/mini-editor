@@ -50,7 +50,7 @@ test('phone width: the tour ends on the card title and pick mode is off', async 
     return [...s.order].filter((i: string) => s.entries.get(i).pick).map((i: string) => s.entries.get(i).pick.group)
   })
   expect(groups.length).toBeGreaterThan(0)
-  expect(groups.join(' ')).toMatch(/\bt\b/)
+  expect(groups).toContain('div.t')
   // the panel is a compact sheet along the bottom
   const box = (await page.locator('mini-editor .panel').boundingBox())!
   expect(box.height).toBeLessThan(844 * 0.5)

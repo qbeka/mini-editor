@@ -71,6 +71,10 @@ export const css = /* css */ `
   transition: transform var(--spring-ms) var(--spring), opacity 160ms ease-out, bottom var(--spring-soft-ms) var(--spring-soft);
 }
 .panel[data-open="false"] { transform: scale(0.94) translateY(6px); opacity: 0; pointer-events: none; }
+/* Phone width: a compact sheet along the bottom, the page stays visible above it */
+@media (max-width: 480px) {
+  .panel { left: 8px; right: 8px; bottom: calc(8px + var(--lift, 0px)); width: auto; max-height: min(44vh / var(--me-scale, 1), 360px, calc(100vh / var(--me-scale, 1) - 16px - var(--lift, 0px))); transform-origin: 50% 100%; }
+}
 .pill {
   position: fixed; right: 16px; bottom: 16px; z-index: 2147483000;
   height: 32px; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 8px;

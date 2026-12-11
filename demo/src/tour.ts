@@ -181,7 +181,12 @@ function play() {
   })
   moveTo(6900, 360, () => [cx + 60, cy + 40])
   add(7000, 0, () => (cur.style.opacity = '0'))
-  add(7400, 0, () => stop(false))
+  add(7400, 0, () => {
+    // never leave pick mode on, whatever the press landed on
+    const btn = q(PICK)
+    if (btn?.getAttribute('aria-pressed') === 'true') btn.click()
+    stop(false)
+  })
 
   let raf = 0
   let finished = false
