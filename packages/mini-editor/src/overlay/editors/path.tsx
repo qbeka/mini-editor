@@ -5,6 +5,7 @@ import { Icon, Seg, clamp, cssVar, useCanvas, zoomOf } from '../ui'
 import type { Store } from '../../store'
 import { nums, VecFields } from './basic'
 import type { EditorProps } from './types'
+import { copyPrompt, promptFor } from '../prompt'
 
 type V3 = [number, number, number]
 export type ViewMode = 'persp' | 'top' | 'front' | 'side' | '2d'
@@ -693,6 +694,9 @@ const SCENE_CSS = `
 function SceneBar(p: EditorProps & { onDone: () => void; onAdd: () => void; onRemove: () => void }) {
   const store = p.store as Store & { __save?: () => Promise<void> }
   const dirty = store.dirty().length > 0
+  // the script tag and bookmarklet have no save server: Copy takes Save's place
+  const standalone = !!(globalThis as any).__MINI_EDITOR_STANDALONE__
+  const [copied, setCopied] = useState(0)
   return createPortal(
     <>
       <style>{SCENE_CSS}</style>
@@ -701,7 +705,11 @@ function SceneBar(p: EditorProps & { onDone: () => void; onAdd: () => void; onRe
         <button class="icon" aria-label="Remove point" disabled={p.value.length <= 2} onClick={p.onRemove}><Icon.minus /></button>
         <button class="icon" aria-label="Add point" onClick={p.onAdd}><Icon.plus /></button>
         <button class="btn ghost" onClick={p.onDone}>Done</button>
-        <button class="btn" disabled={!dirty} onClick={() => void store.__save?.()}>Save</button>
+        {standalone ? (
+          <button class="btn" disabled={!dirty} onClick={() => copyPrompt(promptFor(store.dirty()), setCopied)} title="Copy a prompt for your agent">{copied ? 'Copied' : 'Copy'}</button>
+        ) : (
+          <button class="btn" disabled={!dirty} onClick={() => void store.__save?.()}>Save</button>
+        )}
       </div>
     </>,
     p.root,

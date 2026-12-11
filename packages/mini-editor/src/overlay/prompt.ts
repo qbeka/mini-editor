@@ -37,3 +37,23 @@ export function promptFor(entries: Entry[]): string {
   }
   return out.join('\n') + '\n'
 }
+
+/** Put the prompt on the clipboard; done(t) fires with a stamp, then 0 once the confirmation has had its time. */
+export function copyPrompt(text: string, done: (t: number) => void) {
+  const t = Date.now()
+  const ok = () => {
+    done(t)
+    setTimeout(() => done(0), 1600)
+  }
+  navigator.clipboard?.writeText(text).then(ok, () => {
+    // http pages on another host have no clipboard API
+    const a = document.createElement('textarea')
+    a.value = text
+    a.style.cssText = 'position:fixed;opacity:0'
+    document.body.appendChild(a)
+    a.select()
+    document.execCommand('copy')
+    a.remove()
+    ok()
+  })
+}

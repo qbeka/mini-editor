@@ -15,7 +15,7 @@ import { CameraEditor, TransformEditor, UniformsEditor } from './editors/scene'
 import type { EditorProps } from './editors/types'
 import { addPick, dropPick } from './pick'
 import { Picker } from './picker'
-import { promptFor } from './prompt'
+import { copyPrompt, promptFor } from './prompt'
 import { ShadowEditor } from './editors/shadow'
 import { parseShadow } from '../shadow'
 
@@ -337,25 +337,6 @@ export function App({ store, root, setTheme, theme, remote }: AppProps) {
       )}
     </>
   )
-}
-
-function copyPrompt(text: string, done: (t: number) => void) {
-  const t = Date.now()
-  const ok = () => {
-    done(t)
-    setTimeout(() => done(0), 1600)
-  }
-  navigator.clipboard?.writeText(text).then(ok, () => {
-    // http pages on another host have no clipboard API
-    const a = document.createElement('textarea')
-    a.value = text
-    a.style.cssText = 'position:fixed;opacity:0'
-    document.body.appendChild(a)
-    a.select()
-    document.execCommand('copy')
-    a.remove()
-    ok()
-  })
 }
 
 function useViewportWidth() {
